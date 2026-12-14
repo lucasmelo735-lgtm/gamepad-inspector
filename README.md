@@ -46,3 +46,8 @@ Referências: [descritor SDF](https://github.com/nefarius/DsHidMini/blob/master/
 ## Validação
 
 Testes sintéticos do decodificador SDF, cálculo radial, identificação dos layouts, estados visuais do DS4/DS5 e protocolos simulados passaram nas versões anteriores. Na v0.8.0, verificação de sintaxe/IDs e ausência do código de diagnóstico guiado; simulação do início e da conclusão da amplitude para DS4, DualSense e Edge, rejeição de resposta inválida e interface com eixo travado sem bloqueio de finalização. Os testes não substituem validação física de comunicação, calibração, persistência, pressão gradual, vibração e compatibilidade entre revisões de hardware/firmware. Métricas representam dados do navegador, não medições elétricas.
+
+
+## Atalhos de driver Windows (0.9.1)
+
+Na calibração Xbox, **Instalar WinUSB (Zadig)** baixa o Zadig oficial portátil; selecione o controle pelo VID/PID e confirme a instalação. **Restaurar driver Microsoft** baixa `drivers/restaurar-driver-xbox.cmd`. Execute como administrador depois de fechar a sessão. O auxiliar experimental exige exatamente um controle USB da lista de PIDs suportados, verifica o serviço WinUSB e o INF atual, pede confirmação, revalida o dispositivo e usa a API Windows DiRollbackDriver para restaurar o driver anterior, quando disponível. Não desinstala pacotes à força, não altera políticas de segurança, não reinicia automaticamente e não afirma que restaurou o driver Microsoft sem consultar o serviço/provedor. Se não houver backup, selecione manualmente o driver Microsoft Xbox no Gerenciador de Dispositivos. O navegador não instala nem restaura drivers por si só. O código foi revisado estaticamente; execução real no Windows ainda pendente.
