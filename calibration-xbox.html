@@ -197,7 +197,7 @@ function refresh(){
  $("oneSave").disabled=!canOne||!oneVerified||!changed;
  $("oneRestore").disabled=!canOne||!changed;
  $("oneRangePanel").hidden=!oneRangeCapture;
- $("oneFinish").disabled=!oneRangeCapture||busy||oneSampling;
+ $("oneFinish").disabled=!oneRangeCapture||busy||!!oneRangeCapture.stop;
  $("oneCancel").disabled=!oneRangeCapture||busy;
  $("oneCalState").textContent=oneWriteFault?"Escrita não confirmada. Desligue completamente e reconecte.":oneRangeCapture?"Capturando valores ADC…":onePrepared&&oneAdc?(changed?"Calibração temporária aplicada. Confira e salve se desejar.":"Pronto para calibrar."):"Prepare a comunicação antes de calibrar.";
  $("oneExport").disabled=!log.length||busy;
@@ -382,20 +382,25 @@ async function sampleRange(c){
   c.samples++;for(let i=0;i<4;i++){c.min[i]=Math.min(c.min[i],a[i]);c.max[i]=Math.max(c.max[i],a[i]);}
   $("oneRangeStatus").textContent=c.samples+" amostras · "+oneIndices(c.target).map(i=>["LX","LY","RX","RY"][i]+": "+c.min[i]+" / "+c.max[i]).join(" · ");
  }catch(e){if(oneRangeCapture===c){oneRangeCapture=null;say("Captura interrompida: "+e.message,true);}}
- finally{if(c.t===session){oneSampling=false;refresh();if(oneRangeCapture===c&&!c.stop)setTimeout(()=>sampleRange(c),25);}}
+ finally{if(c.t===session){oneSampling=false;refresh();if(oneRangeCapture===c){if(c.stop)finishOneRange(c);else setTimeout(()=>sampleRange(c),25);}}}
 }
 $("oneRange").onclick=()=>{
  if($("oneRange").disabled)return;
  const c={d:dev,t:session,target:$("oneTarget").value,min:Array(4).fill(Infinity),max:Array(4).fill(-Infinity),samples:0,stop:false};
  oneRangeCapture=c;$("oneRangeStatus").textContent="Aguardando dados…";say("Gire lentamente os analógicos selecionados até todas as bordas.");refresh();sampleRange(c);
 };
-$("oneFinish").onclick=()=>{
- const c=oneRangeCapture;if(!c||busy||oneSampling||c.t!==session)return;
- c.stop=true;oneRangeCapture=null;refresh();
+function finishOneRange(c){
+ if(oneRangeCapture!==c||busy||oneSampling||c.t!==session)return;
+ oneRangeCapture=null;refresh();
  oneOperation("Calculando amplitude…",async(d,t)=>{
   if(c.samples<4)throw Error("Poucas amostras. Gire os analógicos e tente novamente.");
   await oneApply(d,t,oneRangeWords(oneDraft,c.min,c.max,c.target));
  });
+}
+$("oneFinish").onclick=()=>{
+ const c=oneRangeCapture;if(!c||busy||c.stop||c.t!==session)return;
+ c.stop=true;refresh();
+ if(!oneSampling)finishOneRange(c);
 };
 $("oneCancel").onclick=()=>{if(oneRangeCapture){oneRangeCapture.stop=true;oneRangeCapture=null;say("Captura cancelada sem gravar.");refresh();}};
 $("oneRestore").onclick=()=>{if($("oneRestore").disabled)return;oneOperation("Restaurando limites armazenados…",async(d,t)=>{await oneApply(d,t,oneStored.slice());say("Limites armazenados restaurados temporariamente.");});};
