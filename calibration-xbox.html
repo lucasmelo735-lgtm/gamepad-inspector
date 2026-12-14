@@ -1,9 +1,9 @@
 <!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>UPStation · Calibração Xbox</title><style>
 :root{color-scheme:dark;--bg:#10161c;--panel:#18212a;--line:#34434e;--text:#edf2f6;--muted:#a8bac7;--accent:#4ad9bf}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,sans-serif}main{max-width:1000px;margin:auto;padding:20px 16px 40px}a{color:var(--accent)}h1{margin:8px 0}h2{font-size:19px;margin:0 0 10px}p{margin:8px 0}.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin:14px 0}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}button,select{font:inherit;color:var(--text);background:#203342;border:1px solid #526775;border-radius:7px;padding:10px;cursor:pointer}button:disabled,select:disabled{opacity:.45;cursor:not-allowed}.primary{background:var(--accent);color:#09241f;border-color:var(--accent);font-weight:700}.note{color:var(--muted);font-size:13px}.status{border-left:3px solid var(--accent);padding:10px;background:#121c25}.error{border-color:#e78d79;color:#ffbaa9}.warning{color:#efc48c}.charts{display:grid;grid-template-columns:1fr 1fr;gap:10px}.chart{background:#111b24;border:1px solid var(--line);padding:10px;border-radius:8px;text-align:center;min-width:0}.chart canvas{width:min(100%,220px);height:auto;display:block;margin:auto}progress{width:100%;accent-color:var(--accent)}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}input{accent-color:var(--accent)}summary{cursor:pointer;color:var(--accent)}
-</style></head><body><main><a href="index.html">← Voltar ao Gamepad Inspector</a><h1>Calibração Xbox</h1><p class="note">UPStation Games · v0.8.1 beta</p>
-<section class="panel"><h2>Conexão USB</h2><p class="note">USB · Chrome/Edge · WinUSB no Windows (<a href="https://zadig.akeo.ie/" target="_blank" rel="noopener">Zadig</a>)</p><details><summary>Driver WinUSB (Windows)</summary><p>Use <a href="https://zadig.akeo.ie/" target="_blank" rel="noopener">Zadig</a>, Options → List All Devices; confirme o VID 045E e o PID exato do controle antes de trocar somente o driver desse dispositivo para WinUSB. Não selecione outros dispositivos. Após terminar, restaure o driver original pelo Gerenciador de Dispositivos (desinstalar WinUSB do controle, reconectar e permitir reinstalação do driver Xbox).</p></details><div class="row"><button id="connect" class="primary">Conectar</button><button id="disconnect" disabled>Desconectar</button></div><p id="identity" class="note">Nenhum controle autorizado</p><div id="status" class="status" role="status">Conecte o controle.</div><div id="oneHelp" hidden><p class="warning">Xbox One e Elite: diagnóstico USB e consulta experimental de limites. O comando de gravação do Series não será enviado a estes modelos.</p><a href="https://driftguard.app/#dashboard" target="_blank" rel="noopener">Calibrar Xbox One no DriftGuard ↗</a></div></section>
+</style></head><body><main><a href="index.html">← Voltar ao Gamepad Inspector</a><h1>Calibração Xbox</h1><p class="note">UPStation Games · v0.8.2 beta</p>
+<section class="panel"><h2>Conexão USB</h2><p class="note">USB · Chrome/Edge · WinUSB no Windows (<a href="https://zadig.akeo.ie/" target="_blank" rel="noopener">Zadig</a>)</p><details><summary>Driver WinUSB (Windows)</summary><p>Use <a href="https://zadig.akeo.ie/" target="_blank" rel="noopener">Zadig</a>, Options → List All Devices; confirme o VID 045E e o PID exato do controle antes de trocar somente o driver desse dispositivo para WinUSB. Não selecione outros dispositivos. Após terminar, restaure o driver original pelo Gerenciador de Dispositivos (desinstalar WinUSB do controle, reconectar e permitir reinstalação do driver Xbox).</p></details><div class="row"><button id="connect" class="primary">Conectar</button><button id="disconnect" disabled>Desconectar</button></div><p id="identity" class="note">Nenhum controle autorizado</p><div id="status" class="status" role="status">Conecte o controle.</div><div id="oneHelp" hidden><p class="warning">Xbox One e Elite: gravação indisponível. No modelo 1708, a nova leitura EP0 pode ser testada abaixo.</p><a href="https://driftguard.app/#dashboard" target="_blank" rel="noopener">Calibrar Xbox One no DriftGuard ↗</a></div></section>
 <section class="panel"><h2>Analógicos e gatilhos</h2><div class="charts"><div class="chart"><strong>Analógico esquerdo</strong><canvas id="graph0" width="260" height="260"></canvas><p id="axes0">—</p><p>LT <span id="trigText0">—</span></p><progress id="trig0" max="1" value="0"></progress></div><div class="chart"><strong>Analógico direito</strong><canvas id="graph1" width="260" height="260"></canvas><p id="axes1">—</p><p>RT <span id="trigText1">—</span></p><progress id="trig1" max="1" value="0"></progress></div></div><p class="note">Pressione um botão se a leitura não aparecer.</p></section>
-<section class="panel"><h2>Calibração Xbox Series</h2><p class="note">Experimental · modelo 1914 (045E:0B12). Xbox One e Elite: gravação indisponível.</p><p class="warning">O controle grava automaticamente ao concluir. Não desconecte durante a calibração.</p><div class="row"><label for="target">Componente</label><select id="target"><option value="1">Analógico esquerdo</option><option value="2">Analógico direito</option><option value="4">Gatilho LT</option><option value="8">Gatilho RT</option></select><button class="primary" id="start" disabled>Calibrar</button></div><p id="motion" class="note"></p><p id="calState" role="status"></p><p class="note">Siga as instruções exibidas após iniciar. Depois desligue e reconecte para conferir.</p><details><summary>Avançado: comunicação GIP</summary><div class="row" style="margin-top:10px"><button id="read" disabled>Consultar limites</button><button id="export" disabled>Exportar log GIP</button></div><pre id="limits">—</pre><p class="note">Referência testada no firmware 5.23.6.0. A implementação WebUSB ainda requer validação física.</p></details></section>
+<section class="panel" id="oneProbePanel" hidden><h2>Xbox One S/X 1708 — leitura EP0</h2><p class="note">Teste experimental de comunicação identificado na captura USB. Consulta dos limites armazenados e valores ADC, sem gravar calibração.</p><div class="row"><button class="primary" id="oneProbe" disabled>Ler calibração Xbox One</button><button id="oneExport" disabled>Exportar log</button></div><pre id="oneValues">—</pre></section><section class="panel" id="seriesPanel"><h2>Calibração Xbox Series</h2><p class="note">Experimental · modelo 1914 (045E:0B12). Xbox One e Elite: gravação indisponível.</p><p class="warning">O controle grava automaticamente ao concluir. Não desconecte durante a calibração.</p><div class="row"><label for="target">Componente</label><select id="target"><option value="1">Analógico esquerdo</option><option value="2">Analógico direito</option><option value="4">Gatilho LT</option><option value="8">Gatilho RT</option></select><button class="primary" id="start" disabled>Calibrar</button></div><p id="motion" class="note"></p><p id="calState" role="status"></p><p class="note">Siga as instruções exibidas após iniciar. Depois desligue e reconecte para conferir.</p><details><summary>Avançado: comunicação GIP</summary><div class="row" style="margin-top:10px"><button id="read" disabled>Consultar limites</button><button id="export" disabled>Exportar log GIP</button></div><pre id="limits">—</pre><p class="note">Referência testada no firmware 5.23.6.0. A implementação WebUSB ainda requer validação física.</p></details></section>
 <footer class="note">Referências: <a href="https://xboxctl.bb441db.dev/protocol/#stick-calibration">xboxctl — protocolo e calibração</a> (<a href="https://github.com/bb441db/xboxctl">código 0BSD</a>), <a href="https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-gipusb/e7c90904-5e21-426e-b9ad-d82adeee0dbc">MS-GIPUSB</a>. Implementação WebUSB sem validação física. Xbox One antigo ainda requer procedimento específico.</footer></main><script>function gipPacket(cmd,flags,seq,payload){
  if(!Number.isInteger(seq)||seq<1||seq>255||payload.length>127)throw Error("Pacote inválido.");
  return Uint8Array.from([cmd,flags,seq,payload.length,...payload]);
@@ -71,6 +71,29 @@ function progressMotion(old,reading,mask){
  n.angle=a;return n;
 }
 
+
+// USB control-plane diagnostic selectors observed in the model 1708 capture.
+// Only the two read selectors are allowlisted. Do not replay unknown setup
+// commands or any request with a calibration write payload.
+async function oneReadSelector(d,selector,traceFn=()=>{},delay=ms=>new Promise(r=>setTimeout(r,ms))){
+ if(d.vendorId!==0x045e||d.productId!==0x02ea||!d.opened||![0,2].includes(selector))throw Error("Consulta EP0 não autorizada.");
+ const index=0x1000|selector;
+ const out={requestType:"vendor",recipient:"device",request:0x10,value:0x1004,index};
+ traceFn("EP0 OUT",[0x40,0x10,0x04,0x10,selector,0x10,0,0]);
+ const r=await d.controlTransferOut(out,new Uint8Array(0));
+ if(r.status!=="ok"||r.bytesWritten!==0)throw Error("Seleção EP0 recusada: "+r.status);
+ await delay(90);
+ traceFn("EP0 IN SETUP",[0xc0,0,0,0,0,0,0x40,0]);
+ const inResult=await d.controlTransferIn({requestType:"vendor",recipient:"device",request:0,value:0,index:0},64);
+ if(inResult.data)traceFn("EP0 IN",new Uint8Array(inResult.data.buffer,inResult.data.byteOffset,inResult.data.byteLength));
+ if(inResult.status!=="ok"||!inResult.data||inResult.data.byteLength!==64)throw Error("Resposta EP0 ausente ou incompleta: "+inResult.status);
+ const v=inResult.data,expected=selector===2?16:10;
+ if(v.getUint8(0)!==0||v.getUint8(1)!==selector||v.getUint8(2)!==0x10||v.getUint8(3)!==expected)throw Error("Cabeçalho EP0 inesperado; possível inicialização específica necessária.");
+ const words=Array.from({length:selector===2?8:4},(_,i)=>v.getUint16(4+i*2,true));
+ if(words.some(n=>n>4095)||(selector===2&&words.some((n,i)=>i%2===0&&n<=words[i+1])))throw Error("Valores fora do formato esperado; confira o log.");
+ return words;
+}
+
 (function(){
 "use strict";
 const $=x=>document.getElementById(x),ids={0x02d1:"Xbox One 1537",0x02d2:"Xbox One",0x02dd:"Xbox One 1697",0x02ea:"Xbox One S/X 1708",0x02e3:"Xbox Elite",0x0b00:"Xbox Elite Series 2",0x0b12:"Xbox Series X|S 1914"};
@@ -79,8 +102,13 @@ let dev=null,ep=null,session=0,seq=2,pending=null,queue=Promise.resolve(),busy=f
 const mask=()=>Number($("target").value),supported=()=>dev?.vendorId===0x045e&&dev?.productId===0x0b12;
 function say(t,error=false){$("status").textContent=t;$("status").className="status"+(error?" error":"");}
 function trace(direction,b){if(log.length>=1200)log.shift();log.push({time:new Date().toISOString(),direction,hex:Array.from(b,x=>x.toString(16).padStart(2,"0")).join(" ")});}
+const one1708=()=>dev?.vendorId===0x045e&&dev?.productId===0x02ea;
 function refresh(){
  const ready=!!dev?.opened&&!fault;
+ $("oneProbePanel").hidden=!one1708();
+ $("oneProbe").disabled=!one1708()||!ready||busy||!!cal;
+ $("oneExport").disabled=!log.length||busy;
+ $("seriesPanel").hidden=!!dev&&one1708();
  $("connect").disabled=!!dev||busy||!navigator.usb;
  $("disconnect").disabled=!dev||busy;
  $("target").disabled=busy||!!cal;
@@ -138,7 +166,7 @@ async function pump(d,e,token){
  }catch(err){if(token===session){fault=true;if(cal)uncertain=true;cal=null;rejectPending(err);say("Comunicação interrompida: "+err.message+". Se uma calibração estava em andamento, a gravação pode estar incompleta. Reconecte e leia os limites antes de repetir.",true);refresh();}}
 }
 async function close(){
- session++;clearTimeout(pollTimer);rejectPending(Error("Sessão encerrada."));const old=dev;dev=null;ep=null;reading=null;cal=null;busy=false;fault=false;uncertain=false;queue=Promise.resolve();$("limits").textContent="—";refresh();
+ session++;clearTimeout(pollTimer);rejectPending(Error("Sessão encerrada."));const old=dev;dev=null;ep=null;reading=null;cal=null;busy=false;fault=false;uncertain=false;queue=Promise.resolve();$("limits").textContent="—";$("oneValues").textContent="—";refresh();
  if(old?.opened){try{await old.close();}catch{}}
 }
 $("connect").onclick=async()=>{
@@ -153,7 +181,7 @@ $("connect").onclick=async()=>{
   const token=session;
   pump(d,e,token);
   await send(gipPacket(5,0x20,1,[0]),token);
-  say(supported()?"Conectado. Pressione um botão para obter leitura dos eixos; depois leia os limites ou inicie a calibração.":"Conectado em modo diagnóstico. Gravação Xbox One/Elite bloqueada nesta versão.");
+  say(supported()?"Conectado. Pressione um botão para obter leitura dos eixos; depois leia os limites ou inicie a calibração.":one1708()?"Conectado. Clique em Ler calibração Xbox One. A leitura não grava os parâmetros.":"Conectado em modo diagnóstico. Gravação Xbox One/Elite bloqueada nesta versão.");
  }catch(err){if(dev)await close();else if(d?.opened)try{await d.close();}catch{}say("Não foi possível conectar: "+err.message+". Confira o cabo USB e o driver WinUSB.",true);}
  finally{busy=false;refresh();}
 };
@@ -169,6 +197,19 @@ $("read").onclick=async()=>{
  try{const r=await request(0x0f,mask());if(token!==session)return;showLimits(r);say(r.status?"O firmware indica calibração pendente. Não inicie outra.":"Limites consultados sem iniciar calibração.");}
  catch(e){if(token===session)say(e.message+" Para Xbox One, utilize o DriftGuard.",true);}
  finally{if(token===session){busy=false;refresh();}}
+};
+$("oneProbe").onclick=async()=>{
+ if(!one1708()||!dev?.opened||busy||cal||fault)return;
+ const d=dev,t=session;busy=true;refresh();$("oneValues").textContent="Lendo…";
+ try{
+  const saved=await oneReadSelector(d,2,trace);if(t!==session)return;
+  const labels=["LX","LY","RX","RY"];
+  $("oneValues").textContent="Limites armazenados (ADC):\n"+labels.map((n,i)=>n+" · mín "+saved[i*2+1]+" / máx "+saved[i*2]).join("\n");
+  const raw=await oneReadSelector(d,0,trace);if(t!==session)return;
+  $("oneValues").textContent+="\n\nADC atual:\n"+labels.map((n,i)=>n+" · "+raw[i]).join("\n");
+  say("Leitura EP0 confirmada. Nenhuma calibração foi gravada. Exporte o log.");
+ }catch(e){if(t===session){$("oneValues").textContent+="\n"+e.message;say("Falha na leitura EP0: "+e.message+" Exporte o log.",true);}}
+ finally{if(t===session){busy=false;refresh();}}
 };
 $("start").onclick=async()=>{
  if(!supported()||!reading||busy||cal||fault||uncertain)return;
@@ -203,7 +244,7 @@ async function poll(token){
  finally{if(token===session){busy=false;refresh();}}
 }
 $("target").onchange=()=>{$("limits").textContent="—";$("calState").textContent="";refresh();};
-$("export").onclick=()=>{
+$("export").onclick=$("oneExport").onclick=()=>{
  const data={device:dev?{vid:dev.vendorId,pid:dev.productId}:null,packets:log};
  const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));const a=document.createElement("a");a.href=url;a.download="xbox-gip-log.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 };
