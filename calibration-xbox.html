@@ -1,6 +1,6 @@
 <!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>UPStation · Calibração Xbox</title><style>
 :root{color-scheme:dark;--bg:#10161c;--panel:#18212a;--line:#34434e;--text:#edf2f6;--muted:#a8bac7;--accent:#4ad9bf}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,sans-serif}main{max-width:1000px;margin:auto;padding:20px 16px 40px}a{color:var(--accent)}h1{margin:8px 0}h2{font-size:19px;margin:0 0 10px}p{margin:8px 0}.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin:14px 0}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}button,select{font:inherit;color:var(--text);background:#203342;border:1px solid #526775;border-radius:7px;padding:10px;cursor:pointer}button:disabled,select:disabled{opacity:.45;cursor:not-allowed}.primary{background:var(--accent);color:#09241f;border-color:var(--accent);font-weight:700}.note{color:var(--muted);font-size:13px}.status{border-left:3px solid var(--accent);padding:10px;background:#121c25}.error{border-color:#e78d79;color:#ffbaa9}.warning{color:#efc48c}.charts{display:grid;grid-template-columns:1fr 1fr;gap:10px}.chart{background:#111b24;border:1px solid var(--line);padding:10px;border-radius:8px;text-align:center;min-width:0}.chart canvas{width:min(100%,220px);height:auto;display:block;margin:auto}progress{width:100%;accent-color:var(--accent)}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}input{accent-color:var(--accent)}summary{cursor:pointer;color:var(--accent)}
-</style></head><body><main><a href="index.html">← Voltar ao Gamepad Inspector</a><h1>Calibração Xbox</h1><p class="note">UPStation Games · v0.8.0 beta</p>
+</style></head><body><main><a href="index.html">← Voltar ao Gamepad Inspector</a><h1>Calibração Xbox</h1><p class="note">UPStation Games · v0.8.1 beta</p>
 <section class="panel"><h2>Conexão USB</h2><p class="note">USB · Chrome/Edge · WinUSB no Windows (<a href="https://zadig.akeo.ie/" target="_blank" rel="noopener">Zadig</a>)</p><details><summary>Driver WinUSB (Windows)</summary><p>Use <a href="https://zadig.akeo.ie/" target="_blank" rel="noopener">Zadig</a>, Options → List All Devices; confirme o VID 045E e o PID exato do controle antes de trocar somente o driver desse dispositivo para WinUSB. Não selecione outros dispositivos. Após terminar, restaure o driver original pelo Gerenciador de Dispositivos (desinstalar WinUSB do controle, reconectar e permitir reinstalação do driver Xbox).</p></details><div class="row"><button id="connect" class="primary">Conectar</button><button id="disconnect" disabled>Desconectar</button></div><p id="identity" class="note">Nenhum controle autorizado</p><div id="status" class="status" role="status">Conecte o controle.</div><div id="oneHelp" hidden><p class="warning">Xbox One e Elite: diagnóstico USB e consulta experimental de limites. O comando de gravação do Series não será enviado a estes modelos.</p><a href="https://driftguard.app/#dashboard" target="_blank" rel="noopener">Calibrar Xbox One no DriftGuard ↗</a></div></section>
 <section class="panel"><h2>Analógicos e gatilhos</h2><div class="charts"><div class="chart"><strong>Analógico esquerdo</strong><canvas id="graph0" width="260" height="260"></canvas><p id="axes0">—</p><p>LT <span id="trigText0">—</span></p><progress id="trig0" max="1" value="0"></progress></div><div class="chart"><strong>Analógico direito</strong><canvas id="graph1" width="260" height="260"></canvas><p id="axes1">—</p><p>RT <span id="trigText1">—</span></p><progress id="trig1" max="1" value="0"></progress></div></div><p class="note">Pressione um botão se a leitura não aparecer.</p></section>
 <section class="panel"><h2>Calibração Xbox Series</h2><p class="note">Experimental · modelo 1914 (045E:0B12). Xbox One e Elite: gravação indisponível.</p><p class="warning">O controle grava automaticamente ao concluir. Não desconecte durante a calibração.</p><div class="row"><label for="target">Componente</label><select id="target"><option value="1">Analógico esquerdo</option><option value="2">Analógico direito</option><option value="4">Gatilho LT</option><option value="8">Gatilho RT</option></select><button class="primary" id="start" disabled>Calibrar</button></div><p id="motion" class="note"></p><p id="calState" role="status"></p><p class="note">Siga as instruções exibidas após iniciar. Depois desligue e reconecte para conferir.</p><details><summary>Avançado: comunicação GIP</summary><div class="row" style="margin-top:10px"><button id="read" disabled>Consultar limites</button><button id="export" disabled>Exportar log GIP</button></div><pre id="limits">—</pre><p class="note">Referência testada no firmware 5.23.6.0. A implementação WebUSB ainda requer validação física.</p></details></section>
@@ -19,7 +19,7 @@ function gipDecode(data){
  }
  return packets;
 }
-function gipAck(p){const n=p.payload.length;return gipPacket(1,0x20,p.seq,[0,p.cmd,0x20|(p.flags&15),n&255,n>>8,0,0,0,0]);}
+function gipAck(p){const n=p.payload.length;return gipPacket(1,0x20,p.seq,[0,p.cmd,(p.flags&0x2f),n&255,n>>8,0,0,0,0]);}
 function parseInput(p){
  if(p.cmd!==0x20||p.payload.length<14)return null;
  const v=new DataView(p.payload.buffer,p.payload.byteOffset,p.payload.byteLength);
@@ -28,7 +28,7 @@ function parseInput(p){
 function parseCal(p,sub,mask){
  if(p.cmd!==0x1e||p.payload[0]!==sub)return null;
  const a=p.payload;if(a.length<2)throw Error("Resposta de calibração truncada.");
- if(a[1]!==0)throw Error("Controle recusou a operação: código "+a[1]+".");
+ if(a[1]!==0){const errors={1:"não suportado",2:"não pronto",3:"acesso negado",4:"falha de comando"};throw Error("Controle recusou a operação: 0x"+a[1].toString(16).padStart(2,"0")+" ("+(errors[a[1]]||"desconhecido")+").");}
  if(sub===0x10){if(a.length!==3||a[2]!==mask)throw Error("Confirmação de início incompatível.");return {started:true};}
  if(sub!==0x0f||a.length<3)throw Error("Resposta inválida.");
  const v=new DataView(a.buffer,a.byteOffset,a.byteLength),blocks={};let i=3;
@@ -108,7 +108,7 @@ function request(sub,m){
  if(sub===0x10&&(!supported()||!cal||cal.mask!==m))return Promise.reject(Error("Escrita não autorizada."));
  const n=nextSeq(),token=session;
  return new Promise((resolve,reject)=>{
-  const p={seq:n,sub,mask:m,resolve,reject,timer:null};
+  const p={seq:n,sub,mask:m,resolve,reject,timer:null,acked:false};
   p.timer=setTimeout(()=>{if(pending===p){pending=null;reject(Error("Sem resposta de calibração. Firmware ou protocolo não suportado."));}},3000);
   pending=p;
   send(gipPacket(0x1e,0x10,n,[sub,m]),token).catch(e=>{if(pending===p)rejectPending(e);});
@@ -128,7 +128,8 @@ async function pump(d,e,token){
     const input=parseInput(p);
     if(input){reading=input;frameAt=performance.now();if(cal)cal.motion=progressMotion(cal.motion,input,cal.mask);}
     const req=pending;
-    if(req&&p.cmd===0x1e&&p.seq===req.seq&&p.payload[0]===req.sub){
+    if(req&&p.cmd===1&&p.seq===req.seq&&p.payload.length>=9&&p.payload[0]===0&&p.payload[1]===0x1e&&p.payload[3]===2&&p.payload[4]===0&&p.payload[7]===0&&p.payload[8]===0)req.acked=true;
+    if(req&&p.cmd===0x1e&&p.payload[0]===req.sub&&(p.seq===req.seq||(req.sub===0x0f&&req.acked))){
      pending=null;clearTimeout(req.timer);
      try{req.resolve(parseCal(p,req.sub,req.mask));}catch(err){req.reject(err);}
     }
