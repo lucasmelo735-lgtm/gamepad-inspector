@@ -1,0 +1,225 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>UPStation · Calibração Xbox</title><style>
+:root{color-scheme:dark;--bg:#10161c;--panel:#18212a;--line:#34434e;--text:#edf2f6;--muted:#a8bac7;--accent:#4ad9bf}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,sans-serif}main{max-width:1000px;margin:auto;padding:20px 16px 40px}a{color:var(--accent)}h1{margin:8px 0}h2{font-size:19px;margin:0 0 10px}p{margin:8px 0}.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin:14px 0}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}button,select{font:inherit;color:var(--text);background:#203342;border:1px solid #526775;border-radius:7px;padding:10px;cursor:pointer}button:disabled,select:disabled{opacity:.45;cursor:not-allowed}.primary{background:var(--accent);color:#09241f;border-color:var(--accent);font-weight:700}.note{color:var(--muted);font-size:13px}.status{border-left:3px solid var(--accent);padding:10px;background:#121c25}.error{border-color:#e78d79;color:#ffbaa9}.warning{color:#efc48c}.charts{display:grid;grid-template-columns:1fr 1fr;gap:10px}.chart{background:#111b24;border:1px solid var(--line);padding:10px;border-radius:8px;text-align:center;min-width:0}.chart canvas{width:min(100%,220px);height:auto;display:block;margin:auto}progress{width:100%;accent-color:var(--accent)}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}input{accent-color:var(--accent)}summary{cursor:pointer;color:var(--accent)}
+</style></head><body><main><a href="index.html">← Voltar ao Gamepad Inspector</a><h1>Calibração Xbox</h1><p class="note">UPStation Games · v0.7.0 beta · WebUSB / GIP</p>
+<section class="panel"><h2>Conexão USB</h2><p>Chrome ou Edge no computador. No Windows, o dispositivo precisa estar acessível via WinUSB. Desconecte outros controles e feche Xbox Accessories, DriftGuard e outros testadores.</p><details><summary>Driver WinUSB (Windows)</summary><p>Use <a href="https://zadig.akeo.ie/" target="_blank" rel="noopener">Zadig</a>, Options → List All Devices; confirme o VID 045E e o PID exato do controle antes de trocar somente o driver desse dispositivo para WinUSB. Não selecione outros dispositivos. Após terminar, restaure o driver original pelo Gerenciador de Dispositivos (desinstalar WinUSB do controle, reconectar e permitir reinstalação do driver Xbox).</p></details><div class="row"><button id="connect" class="primary">Conectar Xbox (USB)</button><button id="disconnect" disabled>Desconectar</button><button id="export" disabled>Exportar log GIP</button></div><p id="identity" class="note">Nenhum controle autorizado</p><div id="status" class="status" role="status">Conecte o controle.</div><div id="oneHelp" hidden><p class="warning">Xbox One e Elite: diagnóstico USB e consulta experimental de limites. O comando de gravação do Series não será enviado a estes modelos.</p><a href="https://driftguard.app/#dashboard" target="_blank" rel="noopener">Calibrar Xbox One no DriftGuard ↗</a></div></section>
+<section class="panel"><h2>Leitura direta do controle</h2><div class="charts"><div class="chart"><strong>Analógico esquerdo</strong><canvas id="graph0" width="260" height="260"></canvas><p id="axes0">—</p><p>LT <span id="trigText0">—</span></p><progress id="trig0" max="1" value="0"></progress></div><div class="chart"><strong>Analógico direito</strong><canvas id="graph1" width="260" height="260"></canvas><p id="axes1">—</p><p>RT <span id="trigText1">—</span></p><progress id="trig1" max="1" value="0"></progress></div></div><p class="note">Os dados GIP vêm do dispositivo USB autorizado. Alguns controles só enviam um relatório quando há movimento; pressione um botão para atualizar a leitura.</p></section>
+<section class="panel"><h2>Calibração original — Xbox Series X|S</h2><p>Implementação experimental do procedimento GIP documentado no xboxctl. A referência foi validada em 045E:0B12, firmware 5.23.6.0. Outros firmwares podem não responder. Não altera firmware, identidade ou perfis.</p><p class="warning"><strong>Atenção:</strong> iniciar a calibração apaga os limites anteriores do componente selecionado. O firmware aprende e salva automaticamente ao terminar; não existe botão de gravação separado. Não desconecte enquanto calibra.</p><div class="row"><label for="target">Componente</label><select id="target"><option value="1">Analógico esquerdo</option><option value="2">Analógico direito</option><option value="4">Gatilho LT</option><option value="8">Gatilho RT</option></select><button id="read" disabled>Consultar limites</button></div><pre id="limits">—</pre><label><input type="checkbox" id="confirm" disabled> Entendo que o procedimento substitui a calibração anterior e vou concluí-lo sem interromper o USB.</label><div class="row" style="margin-top:12px"><button class="primary" id="start" disabled>Iniciar calibração</button></div><p id="motion" class="note"></p><p id="calState" role="status"></p><p class="note">Analógicos: seis giros completos em cada sentido, solte e confira centro/extremos. Gatilhos: doze pressões completas. Contagem de movimentos é auxiliar; a conclusão depende da resposta do firmware. Após terminar, desligue completamente e reconecte para confirmar persistência.</p></section>
+<footer class="note">Referências: <a href="https://xboxctl.bb441db.dev/protocol/#stick-calibration">xboxctl — protocolo e calibração</a> (<a href="https://github.com/bb441db/xboxctl">código 0BSD</a>), <a href="https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-gipusb/e7c90904-5e21-426e-b9ad-d82adeee0dbc">MS-GIPUSB</a>. Implementação WebUSB sem validação física. Xbox One antigo ainda requer procedimento específico.</footer></main><script>function gipPacket(cmd,flags,seq,payload){
+ if(!Number.isInteger(seq)||seq<1||seq>255||payload.length>127)throw Error("Pacote inválido.");
+ return Uint8Array.from([cmd,flags,seq,payload.length,...payload]);
+}
+function gipDecode(data){
+ const b=data instanceof Uint8Array?data:new Uint8Array(data.buffer,data.byteOffset,data.byteLength);
+ const packets=[];let i=0;
+ while(i+4<=b.length){
+  const cmd=b[i],flags=b[i+1],seq=b[i+2],len=b[i+3];
+  // This calibration client handles only single-packet, short GIP messages.
+  if((flags&0xc0)||(len&0x80)||i+4+len>b.length||seq===0)break;
+  packets.push({cmd,flags,seq,payload:b.slice(i+4,i+4+len)});i+=4+len;
+ }
+ return packets;
+}
+function gipAck(p){const n=p.payload.length;return gipPacket(1,0x20,p.seq,[0,p.cmd,0x20|(p.flags&15),n&255,n>>8,0,0,0,0]);}
+function parseInput(p){
+ if(p.cmd!==0x20||p.payload.length<14)return null;
+ const v=new DataView(p.payload.buffer,p.payload.byteOffset,p.payload.byteLength);
+ return {axes:[6,8,10,12].map((o,i)=>Math.max(-1,Math.min(1,v.getInt16(o,true)/32767))*(i%2?-1:1)),triggers:[2,4].map(o=>Math.min(1,v.getUint16(o,true)/1023)),buttons:v.getUint16(0,true)};
+}
+function parseCal(p,sub,mask){
+ if(p.cmd!==0x1e||p.payload[0]!==sub)return null;
+ const a=p.payload;if(a.length<2)throw Error("Resposta de calibração truncada.");
+ if(a[1]!==0)throw Error("Controle recusou a operação: código "+a[1]+".");
+ if(sub===0x10){if(a.length!==3||a[2]!==mask)throw Error("Confirmação de início incompatível.");return {started:true};}
+ if(sub!==0x0f||a.length<3)throw Error("Resposta inválida.");
+ const v=new DataView(a.buffer,a.byteOffset,a.byteLength),blocks={};let i=3;
+ while(i<a.length){
+  const m=a[i++],n=[1,2].includes(m)?8:[4,8].includes(m)?5:0;
+  if(!n||i+n>a.length||blocks[m])throw Error("Registro de calibração desconhecido ou truncado.");
+  if(n===8)blocks[m]={minX:v.getUint16(i,true),maxX:v.getUint16(i+2,true),minY:v.getUint16(i+4,true),maxY:v.getUint16(i+6,true)};
+  else blocks[m]={flag:a[i],min:v.getUint16(i+1,true),max:v.getUint16(i+3,true)};
+  i+=n;
+ }
+ if(!blocks[mask])throw Error("Resposta não contém o eixo/gatilho solicitado.");
+ return {status:a[2],limits:blocks[mask]};
+}
+function validLimits(l,m){return !!l&&([1,2].includes(m)?l.maxX>l.minX&&l.maxY>l.minY:l.max>l.min);}
+function gipInterface(d){
+ const c=d.configurations.find(x=>x.configurationValue===1);
+ const it=c?.interfaces.find(x=>x.interfaceNumber===0);
+ const a=it?.alternates.find(x=>x.alternateSetting===0&&x.interfaceClass===255&&x.interfaceSubclass===0x47&&x.interfaceProtocol===0xd0);
+ if(!a)throw Error("Interface GIP 0 não encontrada. Confira modelo e driver WinUSB.");
+ const input=a.endpoints.find(x=>x.direction==="in"&&x.type==="interrupt"&&x.packetSize>=64),output=a.endpoints.find(x=>x.direction==="out"&&x.type==="interrupt"&&x.packetSize>=64);
+ if(!input||!output)throw Error("Endpoints GIP incompatíveis.");
+ return {configuration:1,interface:0,input:input.endpointNumber,output:output.endpointNumber};
+}
+function progressMotion(old,reading,mask){
+ const n={...old};
+ if(mask===4||mask===8){
+  const v=reading.triggers[mask===4?0:1];
+  if(v<=.10)n.released=true;
+  if(v>=.90&&n.released){n.presses++;n.released=false;}
+  return n;
+ }
+ const offset=mask===1?0:2,[x,y]=reading.axes.slice(offset,offset+2);
+ if(Math.hypot(x,y)<.55){n.angle=null;return n;}
+ const a=Math.atan2(y,x);
+ if(n.angle!==null){
+  let delta=a-n.angle;while(delta>Math.PI)delta-=2*Math.PI;while(delta< -Math.PI)delta+=2*Math.PI;
+  // A large jump is not evidence of a rotation.
+  if(Math.abs(delta)<=Math.PI/2){n.turn+=delta;if(n.turn>=2*Math.PI){n.cw++;n.turn-=2*Math.PI;}if(n.turn<=-2*Math.PI){n.ccw++;n.turn+=2*Math.PI;}}
+ }
+ n.angle=a;return n;
+}
+
+(function(){
+"use strict";
+const $=x=>document.getElementById(x),ids={0x02d1:"Xbox One 1537",0x02d2:"Xbox One",0x02dd:"Xbox One 1697",0x02ea:"Xbox One S/X 1708",0x02e3:"Xbox Elite",0x0b00:"Xbox Elite Series 2",0x0b12:"Xbox Series X|S 1914"};
+const names={1:"Analógico esquerdo",2:"Analógico direito",4:"Gatilho LT",8:"Gatilho RT"};
+let dev=null,ep=null,session=0,seq=2,pending=null,queue=Promise.resolve(),busy=false,fault=false,reading=null,cal=null,uncertain=false,log=[],pollTimer=null,frameAt=0;
+const mask=()=>Number($("target").value),supported=()=>dev?.vendorId===0x045e&&dev?.productId===0x0b12;
+function say(t,error=false){$("status").textContent=t;$("status").className="status"+(error?" error":"");}
+function trace(direction,b){if(log.length>=1200)log.shift();log.push({time:new Date().toISOString(),direction,hex:Array.from(b,x=>x.toString(16).padStart(2,"0")).join(" ")});}
+function refresh(){
+ const ready=!!dev?.opened&&!fault;
+ $("connect").disabled=!!dev||busy||!navigator.usb;
+ $("disconnect").disabled=!dev||busy;
+ $("target").disabled=busy||!!cal;
+ $("read").disabled=!ready||busy||!!cal;
+ $("start").disabled=!ready||busy||!!cal||uncertain||!supported()||!reading||!$("confirm").checked;
+ $("confirm").disabled=!ready||busy||!!cal||!supported()||uncertain;
+ $("export").disabled=!log.length;
+ $("identity").textContent=dev?(ids[dev.productId]||dev.productName||"Xbox")+" · "+dev.vendorId.toString(16).padStart(4,"0")+":"+dev.productId.toString(16).padStart(4,"0")+(fault?" · sessão com falha":""):"Nenhum controle autorizado";
+ $("oneHelp").hidden=!dev||supported();
+ $("motion").textContent=cal?([1,2].includes(cal.mask)? "Giros observados: horário "+cal.motion.cw+" / anti-horário "+cal.motion.ccw+" (referência: 6 em cada sentido).":"Pressões completas observadas: "+cal.motion.presses+" / 12."):"";
+}
+function nextSeq(){const n=seq;seq=seq===255?1:seq+1;return n;}
+async function send(bytes,token=session){
+ const d=dev,e=ep;if(!d||!e||token!==session)throw Error("Sessão encerrada.");
+ const job=queue.then(async()=>{
+  if(token!==session||d!==dev||!d.opened)throw Error("Sessão encerrada.");
+  trace("OUT",bytes);
+  const r=await d.transferOut(e.output,bytes);
+  if(r.status!=="ok"||r.bytesWritten!==bytes.length)throw Error("Transferência USB incompleta.");
+ });
+ queue=job.catch(()=>{});return job;
+}
+function rejectPending(e){if(pending){const p=pending;pending=null;clearTimeout(p.timer);p.reject(e);}}
+function request(sub,m){
+ if(pending)return Promise.reject(Error("Já existe uma solicitação em andamento."));
+ if(sub===0x10&&(!supported()||!cal||cal.mask!==m))return Promise.reject(Error("Escrita não autorizada."));
+ const n=nextSeq(),token=session;
+ return new Promise((resolve,reject)=>{
+  const p={seq:n,sub,mask:m,resolve,reject,timer:null};
+  p.timer=setTimeout(()=>{if(pending===p){pending=null;reject(Error("Sem resposta de calibração. Firmware ou protocolo não suportado."));}},3000);
+  pending=p;
+  send(gipPacket(0x1e,0x10,n,[sub,m]),token).catch(e=>{if(pending===p)rejectPending(e);});
+ });
+}
+async function pump(d,e,token){
+ try{
+  while(token===session&&d===dev&&d.opened){
+   const r=await d.transferIn(e.input,64);
+   if(token!==session||d!==dev)return;
+   if(r.status!=="ok"||!r.data)throw Error("Leitura USB falhou.");
+   const bytes=new Uint8Array(r.data.buffer,r.data.byteOffset,r.data.byteLength);
+   // Log commands and calibration responses, not every high-rate input frame.
+   if(bytes[0]!==0x20)trace("IN",bytes);
+   for(const p of gipDecode(bytes)){
+    if(p.flags&0x10)await send(gipAck(p),token);
+    const input=parseInput(p);
+    if(input){reading=input;frameAt=performance.now();if(cal)cal.motion=progressMotion(cal.motion,input,cal.mask);}
+    const req=pending;
+    if(req&&p.cmd===0x1e&&p.seq===req.seq&&p.payload[0]===req.sub){
+     pending=null;clearTimeout(req.timer);
+     try{req.resolve(parseCal(p,req.sub,req.mask));}catch(err){req.reject(err);}
+    }
+   }
+  }
+ }catch(err){if(token===session){fault=true;if(cal)uncertain=true;cal=null;rejectPending(err);say("Comunicação interrompida: "+err.message+". Se uma calibração estava em andamento, a gravação pode estar incompleta. Reconecte e leia os limites antes de repetir.",true);refresh();}}
+}
+async function close(){
+ session++;clearTimeout(pollTimer);rejectPending(Error("Sessão encerrada."));const old=dev;dev=null;ep=null;reading=null;cal=null;busy=false;fault=false;uncertain=false;queue=Promise.resolve();$("confirm").checked=false;$("limits").textContent="—";refresh();
+ if(old?.opened){try{await old.close();}catch{}}
+}
+$("connect").onclick=async()=>{
+ if(dev||busy)return;busy=true;refresh();
+ let d;
+ try{
+  d=await navigator.usb.requestDevice({filters:Object.keys(ids).map(productId=>({vendorId:0x045e,productId:Number(productId)}))});
+  const e=gipInterface(d);
+  await d.open();if(d.configuration?.configurationValue!==1)await d.selectConfiguration(1);
+  await d.claimInterface(0);
+  dev=d;ep=e;session++;seq=2;reading=null;fault=false;uncertain=false;cal=null;queue=Promise.resolve();log=[];$("confirm").checked=false;
+  const token=session;
+  pump(d,e,token);
+  await send(gipPacket(5,0x20,1,[0]),token);
+  say(supported()?"Conectado. Pressione um botão para obter leitura dos eixos; depois leia os limites ou inicie a calibração.":"Conectado em modo diagnóstico. Gravação Xbox One/Elite bloqueada nesta versão.");
+ }catch(err){if(dev)await close();else if(d?.opened)try{await d.close();}catch{}say("Não foi possível conectar: "+err.message+". Confira o cabo USB e o driver WinUSB.",true);}
+ finally{busy=false;refresh();}
+};
+$("disconnect").onclick=async()=>{
+ if(cal&&!confirm("A calibração está em andamento e pode ter apagado os limites antigos. Encerrar mesmo assim?"))return;
+ await close();say("Sessão encerrada. Se desejar usar o controle em jogos ou no Xbox Accessories, restaure o driver original.");
+};
+function showLimits(r){
+ $("limits").textContent="Estado: 0x"+r.status.toString(16).padStart(2,"0")+"\n"+JSON.stringify(r.limits,null,2)+(validLimits(r.limits,mask())?"":"\nLimites não preenchidos ou inválidos; podem ser valores padrão.");
+}
+$("read").onclick=async()=>{
+ if(!dev||busy||cal||fault)return;busy=true;refresh();const token=session;
+ try{const r=await request(0x0f,mask());if(token!==session)return;showLimits(r);say(r.status?"O firmware indica calibração pendente. Não inicie outra.":"Limites consultados sem iniciar calibração.");}
+ catch(e){if(token===session)say(e.message+" Para Xbox One, utilize o DriftGuard.",true);}
+ finally{if(token===session){busy=false;refresh();}}
+};
+$("start").onclick=async()=>{
+ if(!supported()||!reading||busy||cal||fault||uncertain||!$("confirm").checked)return;
+ const m=mask(),token=session;
+ if(!confirm("Iniciar calibração de "+names[m]+"? O firmware apaga os limites antigos imediatamente e grava automaticamente ao concluir. Mantenha o controle conectado até finalizar."))return;
+ $("confirm").checked=false;busy=true;refresh();let started=false;
+ try{
+  const before=await request(0x0f,m);if(token!==session)return;showLimits(before);
+  if(before.status!==0)throw Error("Há uma calibração pendente. Desligue e reconecte o controle antes de tentar novamente.");
+  // Make a second explicit decision after the read-only capability probe.
+  if(!confirm("Firmware respondeu à consulta. Solte o controle selecionado na posição de repouso e confirme para iniciar. Prepare-se para completar todos os movimentos.")){say("Cancelado antes de enviar o comando de início.");return;}
+  cal={mask:m,startedAt:Date.now(),seenActive:false,motion:{cw:0,ccw:0,turn:0,angle:null,presses:0,released:false}};started=true;uncertain=true;
+  await request(0x10,m);if(token!==session)return;
+  say([1,2].includes(m)?"Gire o analógico selecionado no limite físico 6 vezes em sentido horário e 6 em sentido anti-horário, depois solte.":"Pressione e solte completamente o gatilho selecionado 12 vezes.");
+  pollTimer=setTimeout(()=>poll(token),700);
+ }catch(e){if(token===session){cal=null;say(e.message+(started?" O comando pode ter sido recebido. Reconecte e confira os limites; não repita automaticamente.":""),true);}}
+ finally{if(token===session){busy=false;refresh();}}
+};
+async function poll(token){
+ if(token!==session||!cal||fault)return;
+ const c=cal;busy=true;refresh();
+ try{
+  const r=await request(0x0f,c.mask);if(token!==session||cal!==c)return;showLimits(r);
+  if(r.status!==0)c.seenActive=true;
+  const guided=[1,2].includes(c.mask)?c.motion.cw>=5&&c.motion.ccw>=5:c.motion.presses>=10;
+  if(r.status===0&&validLimits(r.limits,c.mask)&&(c.seenActive||guided)){
+   cal=null;uncertain=false;say("Firmware retornou ao estado inativo com limites válidos. A calibração é salva pelo próprio controle. Desligue completamente, reconecte e confira a persistência. Teste o repouso e os extremos.");return;
+  }
+  if(Date.now()-c.startedAt>180000){cal=null;say("Tempo de acompanhamento encerrado. O firmware pode ainda estar calibrando; não inicie outra gravação. Reconecte e confira os limites.",true);return;}
+  $("calState").textContent=r.status===0x10?"Firmware gravando…":r.status?"Firmware calibrando (0x"+r.status.toString(16)+")":"Aguardando confirmação de limites.";
+  pollTimer=setTimeout(()=>poll(token),750);
+ }catch(e){if(token===session){cal=null;say("Acompanhamento interrompido: "+e.message+". Não repita automaticamente; confira o controle.",true);}}
+ finally{if(token===session){busy=false;refresh();}}
+}
+$("target").onchange=()=>{$("limits").textContent="—";$("calState").textContent="";$("confirm").checked=false;refresh();};
+$("confirm").onchange=refresh;
+$("export").onclick=()=>{
+ const data={device:dev?{vid:dev.vendorId,pid:dev.productId}:null,packets:log};
+ const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));const a=document.createElement("a");a.href=url;a.download="xbox-gip-log.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+navigator.usb?.addEventListener("disconnect",e=>{if(e.device===dev){const was=!!cal||uncertain;close();say(was?"USB desconectado durante ou após tentativa de calibração. Verifique os limites e o funcionamento antes de repetir.":"USB desconectado.",was);}});
+function draw(){
+ for(let i=0;i<2;i++){
+  const cv=$("graph"+i),ctx=cv.getContext("2d"),m=cv.width/2,r=m-15;
+  ctx.clearRect(0,0,cv.width,cv.height);ctx.strokeStyle="#526674";ctx.beginPath();ctx.arc(m,m,r,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.moveTo(m-r,m);ctx.lineTo(m+r,m);ctx.moveTo(m,m-r);ctx.lineTo(m,m+r);ctx.stroke();
+  if(reading){const [x,y]=reading.axes.slice(i*2,i*2+2);ctx.fillStyle="#4ad9bf";ctx.beginPath();ctx.arc(m+x*r,m+y*r,5,0,Math.PI*2);ctx.fill();$("axes"+i).textContent="X "+(x*100).toFixed(1)+"% · Y "+(y*100).toFixed(1)+"%";$("trig"+i).value=reading.triggers[i];$("trigText"+i).textContent=(reading.triggers[i]*100).toFixed(1)+"%";}
+  else{$("axes"+i).textContent="—";$("trig"+i).value=0;$("trigText"+i).textContent="—";}
+ }
+ if(!cal)$("calState").textContent="";
+ refresh();setTimeout(draw,90);
+}
+if(!navigator.usb)say("WebUSB indisponível. Use Chrome ou Edge desktop por HTTPS.",true);
+draw();
+})();</script></body></html>
