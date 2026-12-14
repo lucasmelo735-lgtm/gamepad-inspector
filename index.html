@@ -105,8 +105,44 @@ header{margin-bottom:14px}
 @media(max-width:1040px){.bench-grid{grid-template-columns:1fr}#visualPanel .visual-stage svg{max-height:410px}#analogPanel .stick canvas{width:min(100%,260px)}}
 @media(max-width:600px){main{padding:12px 10px}#visualPanel .visual-stage svg{max-height:300px}#analogPanel .metric strong{font-size:16px}#analogPanel .stick{padding:7px}}
 
-</style></head><body><main><header><div><div class="eyebrow">UPSTATION GAMES / BENCH TOOLS</div><h1>Gamepad Inspector</h1><p class="muted">Diagnóstico de controles · v0.4.1 beta</p></div><span id="connection" class="pill">Aguardando controle</span></header>
+
+#diagnosticPanel h2{margin-bottom:0}
+#diagInstruction{font-size:16px;font-weight:650;margin:12px 0 5px}
+#diagProgress{height:10px}
+.diag-live,.diag-results{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
+.diag-live>div,.diag-card{background:#111b24;border:1px solid var(--line);border-radius:8px;padding:10px;min-width:0}
+.diag-axis{font-size:12px;font-weight:700;color:var(--muted)}
+.diag-live strong{font-size:20px;font-variant-numeric:tabular-nums}
+.diag-card h3{font-size:15px;margin:3px 0}
+.diag-card.good{border-color:#377c6f;color:var(--text)}
+.diag-card.warn{border-color:#aa8250}
+.diag-card.bad{border-color:#c67d73}
+.diag-card .diag-state{font-weight:750;font-size:13px;color:var(--muted)}
+.diag-card.good .diag-state{color:#4ad9bf}
+.diag-card.bad .diag-state{color:#ff9e90}
+.diag-card.warn .diag-state{color:#efbd76}
+.diag-card .mono{font-size:12px;line-height:1.65}
+.diag-limits{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px;margin-top:10px}
+.diag-limits label{display:grid;gap:4px;font-size:12px;color:var(--muted)}
+.diag-limits input{font:inherit;background:#101a24;color:var(--text);border:1px solid #496273;border-radius:6px;width:100%;padding:8px}
+@media(max-width:850px){.diag-results{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.diag-live{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style></head><body><main><header><div><div class="eyebrow">UPSTATION GAMES / BENCH TOOLS</div><h1>Gamepad Inspector</h1><p class="muted">Diagnóstico de controles · v0.5.0 beta</p></div><span id="connection" class="pill">Aguardando controle</span></header>
 <section class="panel"><h2>Conectar controle</h2><div class="row"><select id="device" aria-label="Selecionar controle"><option value="auto">Automático</option></select><button id="hidConnect" class="primary">Conectar PS3 (SDF)</button><button id="hidDisconnect" disabled>Desconectar HID</button><a id="ps3Download" class="driver-link" href="https://github.com/nefarius/DsHidMini/releases/latest" target="_blank" rel="noopener noreferrer">Baixar driver PS3</a></div><div id="ps3Help" class="driver-help" hidden><strong>DualShock 3 / Sixaxis</strong><p id="ps3HelpText">No Windows, se o controle não for reconhecido, instale o DsHidMini oficial, reconecte o USB e pressione o botão PS. Para testar a pressão dos botões, configure o modo SDF.</p><a href="https://github.com/nefarius/DsHidMini/releases/latest" target="_blank" rel="noopener noreferrer">Baixar DsHidMini (driver oficial do projeto)</a></div><p id="identity">Conecte por USB ou Bluetooth e pressione um botão.</p><small id="source">Detecção automática</small><div id="notice" role="status"></div><details><summary>PS3 no Windows: instruções</summary><p>Instale o <a href="https://github.com/nefarius/DsHidMini/releases" target="_blank" rel="noopener">DsHidMini oficial</a>. Para teste básico, use XInput se o controle não aparecer. Para pressão integral, selecione SDF no ControlApp, habilite exposição Digital + Analogue, D-pad HAT ou botões individuais, desative deadzones e reconecte. No Chrome/Edge desktop, clique em Conectar PS3 (SDF). A leitura WebHID depende do navegador e do driver; clones podem não funcionar. Bluetooth requer BthPS3 conforme o driver. Não é necessário instalar driver adicional para controles já reconhecidos pelo sistema.</p></details></section>
+<section class="panel" id="diagnosticPanel">
+<div class="row between"><h2>Diagnóstico automático dos analógicos</h2><span class="pill" id="diagBadge">Opcional</span></div>
+<p class="note">Teste guiado de LX, LY, RX e RY. Nenhuma calibração ou gravação é feita durante o diagnóstico. Não é necessário registrar o estado anterior do controle.</p>
+<div class="row"><button type="button" id="diagStart" class="primary">Iniciar diagnóstico</button><button type="button" id="diagCapture" disabled>Capturar etapa</button><button type="button" id="diagRepeat" disabled>Repetir etapa</button><button type="button" id="diagCancel" disabled>Cancelar</button></div>
+<p id="diagInstruction" role="status">Conecte um controle com quatro eixos válidos.</p><progress id="diagProgress" max="1" value="0"></progress><p class="note" id="diagDetail">Repouso → LX → LY → RX → RY → repouso final.</p>
+<div class="diag-live" id="diagLive"></div><div id="diagResults" class="diag-results"></div><p id="diagConclusion" class="note"></p>
+<details><summary>Limites de avaliação (ajustáveis)</summary><div class="diag-limits">
+<label>Desvio central máximo (%)<input id="diagDrift" type="number" min="1" max="30" step=".5" value="5"></label>
+<label>Jitter pico a pico máximo (%)<input id="diagJitter" type="number" min="1" max="40" step=".5" value="4"></label>
+<label>Extremos mínimos em cada sentido (%)<input id="diagRange" type="number" min="50" max="100" step="1" value="90"></label>
+<label>Assimetria máxima (%)<input id="diagAsym" type="number" min="1" max="50" step="1" value="12"></label>
+<label>Diferença de retorno ao centro (%)<input id="diagReturn" type="number" min="1" max="30" step=".5" value="5"></label></div>
+<p class="note">Critérios operacionais iniciais, não especificações oficiais de fabricante. Os percentuais são relativos à excursão normalizada do eixo (1 = 100%). Driver, deadzone e calibração podem afetar os valores. O diagnóstico não determina sozinho a causa elétrica nem detecta com certeza saturação prematura sem referência mecânica.</p></details>
+</section>
 <div class="bench-grid"><section class="panel" id="visualPanel"><div class="row between"><h2>Controle visual</h2><label class="row"><span class="muted">Layout</span><select id="visualFamily" aria-label="Layout do controle"><option value="auto">Automático</option><option value="ps3">PS3 · DualShock 3</option><option value="ps4">PS4 · DualShock 4</option><option value="ps5">PS5 · DualSense</option><option value="xbox360">Xbox 360</option><option value="xboxone">Xbox One</option><option value="xbox">Xbox Series / Xbox genérico</option><option value="switch">Nintendo Switch Pro</option><option value="generic">Genérico</option></select></label></div><p id="visualStatus" class="note" role="status">Conecte o controle e pressione qualquer botão.</p><div class="visual-stage" id="controllerDrawing"></div><div class="trigger-duo"><div><div class="row between"><strong id="dashTriggerLabel6">L2</strong><span class="mono" id="dashTriggerValue6">—</span></div><progress id="dashTrigger6" max="1" value="0"></progress></div><div><div class="row between"><strong id="dashTriggerLabel7">R2</strong><span class="mono" id="dashTriggerValue7">—</span></div><progress id="dashTrigger7" max="1" value="0"></progress></div></div><div class="visual-legend"><span><i class="active"></i> Pressionado</span><span><i class="tested"></i> Já testado</span><span><i></i> Não testado</span><span><i class="missing"></i> Sem dados</span></div><div id="visualRawMap" hidden><details><summary>Mapear botões do desenho</summary><p class="note">O navegador não informou mapeamento padrão. Escolha qual botão bruto corresponde a cada posição. Use a lista de botões abaixo para identificar o índice ao pressionar cada botão físico.</p><div id="visualMap" class="visual-mapping"></div><button id="visualMapStandard" type="button">Usar índices padrão (experimental)</button> <button id="visualMapClear" type="button">Limpar mapeamento</button></details></div><p class="note">Selecione o layout manualmente se o driver emular outro modelo. Botões extras dependem do driver.</p></section>
 <section class="panel" id="analogPanel"><div class="row between"><h2>Analógicos</h2><div class="row"><button id="zoomCenter" type="button" aria-pressed="false">Zoom 10×</button><button id="rest">Medir repouso (2 s)</button><button id="circle">Iniciar circularidade</button></div></div><p id="modeStatus" class="note" role="status">Pronto para testar</p><div class="grid"><div class="stick"><h3>Esquerdo</h3><canvas id="stick0" width="280" height="280" aria-label="Gráfico do analógico 1"></canvas><div class="mono center" id="live0">Sem dados</div><div class="metrics"><div class="metric"><small>Desvio central</small><strong id="drift0">—</strong></div><div class="metric"><small>Jitter pico a pico</small><strong id="jitter0">—</strong></div><div class="metric"><small>Cobertura circular</small><strong id="coverage0">0%</strong></div><div class="metric"><small>Erro radial médio</small><strong id="error0">—</strong></div></div><p class="mono muted" id="range0">—</p></div><div class="stick"><h3>Direito</h3><canvas id="stick1" width="280" height="280" aria-label="Gráfico do analógico 2"></canvas><div class="mono center" id="live1">Sem dados</div><div class="metrics"><div class="metric"><small>Desvio central</small><strong id="drift1">—</strong></div><div class="metric"><small>Jitter pico a pico</small><strong id="jitter1">—</strong></div><div class="metric"><small>Cobertura circular</small><strong id="coverage1">0%</strong></div><div class="metric"><small>Erro radial médio</small><strong id="error1">—</strong></div></div><p class="mono muted" id="range1">—</p></div></div><p class="note">Repouso: média do desvio do centro ideal e amplitude pico a pico vetorial (eixos normalizados). Circularidade: raio máximo em 36 setores; erro médio absoluto em relação ao raio 1, exibido após cobertura completa. Sem limite universal de aprovação. Deadzone do driver pode mascarar drift. Zoom 10× amplia apenas a exibição do ponto central; não altera as leituras.</p><div id="rawMap" hidden><h3>Mapeamento manual dos eixos</h3><p class="note">Controle sem mapeamento padrão: escolha os quatro eixos e confira os dados brutos.</p><div class="row" id="axisMap"></div></div></section></div>
 <section class="panel" id="buttonPanel"><div class="row between"><h2>Teste individual de botões</h2><span class="muted" id="summaryButtons">—</span></div><div class="keys" id="buttons"></div><p id="pressureNote" class="note">Pressione todos os botões e observe os valores.</p><div class="row"><button id="rumble" disabled>Testar vibração</button><button id="reset">Zerar medições</button><button id="export">Exportar relatório JSON</button></div><div id="result"></div></section>
@@ -257,6 +293,28 @@ function paintReferenceKey(node,button,seen){
   });
   node.dataset.paintColor=color;
 }
+function diagnosticAxis(samples,axis,limits){
+  const q=(a,p)=>{const b=a.slice().sort((x,y)=>x-y),i=(b.length-1)*p,l=Math.floor(i);return b[l]+(b[Math.min(l+1,b.length-1)]-b[l])*(i-l);};
+  const extract=stage=>Array.isArray(stage)&&stage.length>=30&&stage.every(row=>Array.isArray(row)&&row.length===4&&row.every(v=>Number.isFinite(v)))?stage.map(row=>row[axis]):null;
+  const a=extract(samples[0]),b=extract(samples[axis+1]),c=extract(samples[5]);
+  if(!a||!b||!c)return {axis,status:"inconclusive",issues:["Amostras insuficientes ou inválidas. Repita o teste."],metrics:null};
+  const initial=q(a,.5),final=q(c,.5),drift=Math.max(Math.abs(initial),Math.abs(final)),jitter=Math.max(Math.max(...a)-Math.min(...a),Math.max(...c)-Math.min(...c));
+  // Robust end points: hold each mechanical stop for at least one second.
+  const min=q(b,.05),max=q(b,.95),negative=Math.max(0,-min),positive=Math.max(0,max),span=max-min,asym=Math.abs(negative-positive),returnError=Math.abs(final-initial);
+  const metrics={initial,final,drift,jitter,min,max,negative,positive,span,asym,returnError};
+  const issues=[];
+  if(drift>limits.drift)issues.push("Desvio central acima do limite");
+  if(jitter>limits.jitter)issues.push("Instabilidade em repouso (jitter)");
+  if(returnError>limits.returnError)issues.push("Retorno inconsistente ao centro");
+  if(span<.08){
+    issues.push("Sem variação suficiente: eixo sem resposta ou movimento não executado");
+    return {axis,status:"inconclusive",issues,metrics};
+  }
+  if(negative<limits.range)issues.push("Amplitude negativa reduzida");
+  if(positive<limits.range)issues.push("Amplitude positiva reduzida");
+  if(asym>limits.asym)issues.push("Amplitude assimétrica");
+  return {axis,status:issues.length?"abnormal":"normal",issues,metrics};
+}
 (function app(){
 "use strict";
 const $=id=>document.getElementById(id), make=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;};
@@ -268,11 +326,108 @@ let centerZoom=false;
 const stat=()=>({bins:Array(36).fill(null),minX:Infinity,maxX:-Infinity,minY:Infinity,maxY:-Infinity,center:null,reading:null});
 let ps3Requested=false;
 let state={key:null,sticks:[stat(),stat()],buttons:[],samples:0,raw:null}, pads=[], hid=null,hidData=null,hidAt=0, selected="auto",mode="idle",until=0,rest=[[],[]],lastKey="",lastRawCount=-1,axisMap=[0,1,2,3],lastAxisCount=-1,buttonNodes=[],rawNodes=[],lastPaint=0, gpLive=null, reportInfo=null;
-function reset(){$("zoomCenter").disabled=false;state={key:state.key,sticks:[stat(),stat()],buttons:[],samples:0,raw:null};mode="idle";rest=[[],[]];$("modeStatus").textContent="Pronto para testar";$("circle").textContent="Iniciar circularidade";$("rest").disabled=false;buttonNodes=[];lastRawCount=-1;lastAxisCount=-1;$("buttons").replaceChildren();$("rawAxes").replaceChildren();$("rawButtons").replaceChildren();$("rawPacket").textContent="—";$("result").textContent="";$("rumble").disabled=true;reportInfo=null;}
+function reset(){diagAxes=null;diagAbort("Conecte um controle com quatro eixos válidos.",true);$("zoomCenter").disabled=false;state={key:state.key,sticks:[stat(),stat()],buttons:[],samples:0,raw:null};mode="idle";rest=[[],[]];diagUi();$("modeStatus").textContent="Pronto para testar";$("circle").textContent="Iniciar circularidade";$("rest").disabled=false;buttonNodes=[];lastRawCount=-1;lastAxisCount=-1;$("buttons").replaceChildren();$("rawAxes").replaceChildren();$("rawButtons").replaceChildren();$("rawPacket").textContent="—";$("result").textContent="";$("rumble").disabled=true;reportInfo=null;}
+
+const diagNames=["LX","LY","RX","RY"],diagTitles=["Esquerdo · horizontal","Esquerdo · vertical","Direito · horizontal","Direito · vertical"];
+const diagStages=[
+ {label:"Repouso inicial",instruction:"Solte os dois analógicos, sem tocar neles.",duration:2500},
+ {label:"LX",instruction:"Analógico esquerdo: mova até a ESQUERDA, mantenha 1 s; depois até a DIREITA, mantenha 1 s. Repita devagar se sobrar tempo.",duration:6500},
+ {label:"LY",instruction:"Analógico esquerdo: mova até CIMA, mantenha 1 s; depois até BAIXO, mantenha 1 s.",duration:6500},
+ {label:"RX",instruction:"Analógico direito: mova até a ESQUERDA, mantenha 1 s; depois até a DIREITA, mantenha 1 s.",duration:6500},
+ {label:"RY",instruction:"Analógico direito: mova até CIMA, mantenha 1 s; depois até BAIXO, mantenha 1 s.",duration:6500},
+ {label:"Repouso final",instruction:"Solte ambos os analógicos. Não toque nos controles até terminar.",duration:2500}
+];
+let diag=null,diagReport=null,diagAxes=null,diagLastLive=0;
+const diagFields=[["diagDrift","drift"],["diagJitter","jitter"],["diagRange","range"],["diagAsym","asym"],["diagReturn","returnError"]];
+const diagLiveNodes=diagNames.map((name,i)=>{const n=make("div"),label=make("div","diag-axis",name+" · "+diagTitles[i]),v=make("strong","","—");n.append(label,v);$("diagLive").append(n);return v;});
+function diagLimits(){
+  const out={};
+  for(const [id,key] of diagFields){const el=$(id),n=Number(el.value);if(!el.value||!Number.isFinite(n)||!el.checkValidity())throw Error("Confira os limites de avaliação.");out[key]=n/100;}
+  return out;
+}
+function diagActive(){return !!diag;}
+function diagValidAxes(a){return Array.isArray(a)&&a.length===4&&a.every(v=>Number.isFinite(v)&&Math.abs(v)<=1.05);}
+function diagUi(){
+  const active=diagActive(),valid=diagValidAxes(diagAxes);
+  $("diagStart").disabled=active||!valid;
+  $("diagCapture").disabled=!active||diag.phase==="capture";
+  $("diagRepeat").disabled=!active||diag.phase==="capture"||diag.index===0;
+  $("diagCancel").disabled=!active;
+  $("rest").disabled=active||mode==="rest";
+  $("circle").disabled=active;
+  for(const [id] of diagFields)$(id).disabled=active;
+  if(active){
+    const stage=diagStages[diag.index];
+    $("diagBadge").textContent="Etapa "+(diag.index+1)+"/6";
+    $("diagInstruction").textContent=stage.label+" — "+stage.instruction;
+    $("diagDetail").textContent=diag.phase==="capture"?"Capturando…":"Prepare-se e clique em Capturar etapa.";
+    $("diagCapture").textContent="Capturar "+stage.label;
+    $("diagProgress").value=diag.index/6;
+  }else{
+    $("diagCapture").textContent="Capturar etapa";
+    if(!diagReport){$("diagBadge").textContent="Opcional";$("diagProgress").value=0;}
+  }
+}
+function diagAbort(text,clearReport=false){
+  const was=!!diag;diag=null;
+  if(clearReport){diagReport=null;$("diagResults").replaceChildren();$("diagConclusion").textContent="";}
+  if(was||clearReport){$("diagInstruction").textContent=text;$("diagDetail").textContent="Repouso → LX → LY → RX → RY → repouso final.";}
+  diagUi();
+}
+function diagFinish(){
+  const axes=diagNames.map((_,i)=>diagnosticAxis(diag.samples,i,diag.limits));
+  diagReport={date:new Date().toISOString(),device:diag.device,limits:{...diag.limits},axes,sampleCounts:diag.samples.map(a=>a.length),method:"guided-axis-sweep-v1",notes:"Resultados relativos aos dados normalizados. Não confirmam dano físico."};
+  diag=null;diagUi();
+  $("diagResults").replaceChildren();
+  axes.forEach((a,i)=>{
+    const card=make("div","diag-card "+(a.status==="normal"?"good":a.status==="abnormal"?"bad":"warn"));
+    const status=make("div","diag-state",a.status==="normal"?"Dentro dos limites":a.status==="abnormal"?"Anomalia detectada":"Inconclusivo");
+    card.append(make("div","diag-axis",diagNames[i]),make("h3","",diagTitles[i]),status);
+    if(a.metrics){const m=a.metrics;card.append(make("div","mono","Centro inicial "+pct(m.initial)+"\nCentro final "+pct(m.final)+"\nDrift "+pct(m.drift)+" · Jitter "+pct(m.jitter)+"\nMín. "+pct(m.min)+" / Máx. "+pct(m.max)+"\nAssimetria "+pct(m.asym)+" · Retorno "+pct(m.returnError)));}
+    if(a.issues.length)card.append(make("p","note",a.issues.join("; ")+"."));
+    $("diagResults").append(card);
+  });
+  const abnormal=axes.filter(a=>a.status==="abnormal"),unknown=axes.filter(a=>a.status==="inconclusive");
+  $("diagBadge").textContent=abnormal.length?"Anomalia":unknown.length?"Inconclusivo":"Dentro dos limites";
+  $("diagProgress").value=1;
+  $("diagInstruction").textContent="Diagnóstico concluído.";
+  $("diagDetail").textContent="Resultado por eixo · "+diagReport.sampleCounts.join(" / ")+" amostras por etapa.";
+  const findings=axes.filter(a=>a.status!=="normal").map(a=>diagNames[a.axis]+": "+a.issues.join(", "));
+  $("diagConclusion").textContent=(findings.length?findings.join(" | ")+". ":"Todos os quatro eixos ficaram dentro dos limites configurados. ")+(abnormal.length?"Desvio sem jitter: considere calibração; instabilidade: verifique sensor, solda e circuito. ":"")+(unknown.length?"Repita os eixos inconclusivos, confirmando o movimento mecânico. ":"")+"Não é possível confirmar dano físico apenas pela leitura do navegador.";
+}
+function diagTick(axes,f,now){
+  const rawMapValid=f.standard||new Set(axisMap).size===4;
+  diagAxes=rawMapValid?axes.slice(0,4):null;
+  if(now-diagLastLive>=80){diagLastLive=now;diagLiveNodes.forEach((n,i)=>n.textContent=diagValidAxes(diagAxes)?pct(diagAxes[i]):"—");if(!diag)diagUi();}
+  if(!diag)return;
+  if(document.hidden||!diagValidAxes(diagAxes)||f.key!==diag.key){diagAbort("Teste interrompido: conexão, mapeamento ou visibilidade mudou.");return;}
+  if(diag.phase!=="capture")return;
+  const stage=diagStages[diag.index];
+  if(now-diag.lastSample>=25){diag.samples[diag.index].push(diagAxes.slice());diag.lastSample=now;}
+  const elapsed=now-diag.started;
+  if(now-diag.lastUi>=80){diag.lastUi=now;$("diagProgress").value=(diag.index+Math.min(1,elapsed/stage.duration))/6;$("diagDetail").textContent="Capturando… "+Math.max(0,(stage.duration-elapsed)/1000).toFixed(1)+" s";}
+  if(elapsed>=stage.duration){
+    if(diag.samples[diag.index].length<30){diag.samples[diag.index]=[];diag.phase="ready";diagUi();$("diagDetail").textContent="Poucas amostras. Repita esta etapa com a aba ativa.";return;}
+    diag.index++;
+    if(diag.index===6)diagFinish();else{diag.phase="ready";diagUi();}
+  }
+}
+$("diagStart").onclick=()=>{
+  if(!diagValidAxes(diagAxes)||!state.key)return message("Conecte e configure quatro eixos válidos.");
+  let limits;try{limits=diagLimits();}catch(e){return message(e.message);}
+  setMode("idle");diagReport=null;$("diagResults").replaceChildren();$("diagConclusion").textContent="";
+  diag={key:state.key,device:reportInfo?.id||state.key,index:0,phase:"ready",limits,samples:Array.from({length:6},()=>[]),lastSample:0,lastUi:0,started:0};diagUi();
+};
+$("diagCapture").onclick=()=>{if(!diag||diag.phase==="capture")return;diag.samples[diag.index]=[];diag.phase="capture";diag.started=performance.now();diag.lastSample=0;diag.lastUi=0;diagUi();};
+$("diagRepeat").onclick=()=>{if(!diag||diag.phase==="capture"||diag.index===0)return;diag.index--;diag.samples[diag.index]=[];diagUi();};
+$("diagCancel").onclick=()=>diagAbort("Diagnóstico cancelado. Nenhum dado foi gravado no controle.");
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&diag)diagAbort("Teste interrompido: mantenha a aba ativa durante a captura.");});
+diagUi();
+
 function message(t){$("notice").textContent=t;}
 function setMode(m){mode=m;if(m==="circle"){centerZoom=false;$("zoomCenter").setAttribute("aria-pressed","false");$("zoomCenter").textContent="Zoom 10×";}$("zoomCenter").disabled=m==="circle";$("rest").disabled=m==="rest";$("circle").textContent=m==="circle"?"Encerrar circularidade":"Iniciar circularidade";}
 function finishRest(){state.sticks.forEach((s,i)=>{const a=rest[i];if(a.length<10){s.center=null;return;}const x=a.reduce((n,v)=>n+v[0],0)/a.length,y=a.reduce((n,v)=>n+v[1],0)/a.length;const xs=a.map(v=>v[0]),ys=a.map(v=>v[1]);s.center={x,y,offset:Math.hypot(x,y),jitter:Math.hypot(Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys)),samples:a.length};});setMode("idle");$("modeStatus").textContent="Medição de repouso concluída.";}
-function axisSelect(count){$("axisMap").replaceChildren();lastAxisCount=count;["LX","LY","RX","RY"].forEach((name,i)=>{const l=make("label","map",name);const s=make("select");for(let a=-1;a<count;a++){const o=make("option","",a===-1?"Sem eixo":"Eixo "+a);o.value=a;s.append(o);}s.value=String(axisMap[i]<count?axisMap[i]:-1);s.onchange=()=>{axisMap[i]=Number(s.value);state.sticks=[stat(),stat()];setMode("idle");$("modeStatus").textContent="Mapeamento alterado; medições reiniciadas.";};l.append(s);$("axisMap").append(l);});}
+function axisSelect(count){$("axisMap").replaceChildren();lastAxisCount=count;["LX","LY","RX","RY"].forEach((name,i)=>{const l=make("label","map",name);const s=make("select");for(let a=-1;a<count;a++){const o=make("option","",a===-1?"Sem eixo":"Eixo "+a);o.value=a;s.append(o);}s.value=String(axisMap[i]<count?axisMap[i]:-1);s.onchange=()=>{diagAxes=null;diagAbort("Mapeamento alterado. Inicie novo diagnóstico.",true);axisMap[i]=Number(s.value);state.sticks=[stat(),stat()];setMode("idle");$("modeStatus").textContent="Mapeamento alterado; medições reiniciadas.";};l.append(s);$("axisMap").append(l);});}
 function deviceList(){try{pads=Array.from(navigator.getGamepads?.()||[]).filter(p=>p?.connected);}catch{pads=[];}const key=pads.map(p=>p.index+":"+p.id).join("|")+(hid?"|hid":"");if(key===lastKey)return;lastKey=key;const s=$("device");s.replaceChildren();const a=make("option","","Automático");a.value="auto";s.append(a);for(const p of pads){const o=make("option","",p.id||"Controle "+p.index);o.value="gp:"+p.index;s.append(o);}if(hid){const o=make("option","","PS3 · DsHidMini SDF (HID)");o.value="hid";s.append(o);}if(!Array.from(s.options).some(o=>o.value===selected))selected="auto";s.value=selected;}
 function frameData(now){deviceList();gpLive=null;if(hid&&(selected==="hid"||selected==="auto")&&hidData&&now-hidAt<1200)return {...hidData,key:"hid",id:hid.productName||"DualShock 3",mapping:"SDF",source:"WebHID · PS3 SDF",standard:true};if(selected==="hid")return null;const gp=selected==="auto"?pads[0]:pads.find(p=>"gp:"+p.index===selected);if(!gp)return null;gpLive=gp;return {key:"gp:"+gp.index+":"+gp.id,id:gp.id||"Controle",source:"Gamepad API",mapping:gp.mapping||"bruto",standard:gp.mapping==="standard",axes:Array.from(gp.axes),buttons:Array.from(gp.buttons,b=>({value:b.value,pressed:b.pressed})),timestamp:gp.timestamp};}
 function drawStick(i,s){const cv=$("stick"+i),ctx=cv.getContext("2d"),w=cv.width,c=w/2,r=c-20,z=centerZoom&&mode!=="circle"?10:1;ctx.clearRect(0,0,w,w);ctx.lineWidth=1;ctx.strokeStyle="#354656";for(const f of [1,.5,.1]){ctx.beginPath();ctx.arc(c,c,r*f,0,Math.PI*2);ctx.stroke();}ctx.beginPath();ctx.moveTo(c-r,c);ctx.lineTo(c+r,c);ctx.moveTo(c,c-r);ctx.lineTo(c,c+r);ctx.stroke();ctx.strokeStyle="#4ad9bf";ctx.lineWidth=2;for(let k=0;k<36;k++){const v=s.bins[k];if(v===null||z!==1)continue;const a=(k+.5)*Math.PI/18;ctx.beginPath();ctx.arc(c,c,r*Math.min(v,1.42),a-Math.PI/36,a+Math.PI/36);ctx.stroke();}if(s.reading){let x=s.reading[0]*z,y=s.reading[1]*z;const m=Math.max(1,Math.abs(x),Math.abs(y));x/=m;y/=m;ctx.beginPath();ctx.arc(c+x*r,c+y*r,6,0,Math.PI*2);ctx.fillStyle="#f4ad55";ctx.fill();}const sum=circleSummary(s.bins);$("live"+i).textContent=s.reading?"X "+s.reading[0].toFixed(3)+"  ·  Y "+s.reading[1].toFixed(3):"Sem dados";$("drift"+i).textContent=s.center?pct(s.center.offset):"—";$("jitter"+i).textContent=s.center?pct(s.center.jitter):"—";$("coverage"+i).textContent=Math.round(sum.coverage*100)+"%";$("error"+i).textContent=sum.error===null?"—":pct(sum.error);$("range"+i).textContent=Number.isFinite(s.minX)?("X "+s.minX.toFixed(2)+" / "+s.maxX.toFixed(2)+" · Y "+s.minY.toFixed(2)+" / "+s.maxY.toFixed(2)):"—";}
@@ -322,20 +477,20 @@ if(mode==="rest")$("modeStatus").textContent="Solte os dois analógicos: "+Math.
 }
 function isPs3Id(id){return /dual\s*shock\s*3|sixaxis|playstation\s*\(?r?\)?\s*3|ps3|ds\s*hid\s*mini|054c\W+(?:product\W*)?0268/i.test(id||"");}
 function showPs3Help(f){const detected=visualChoice==='ps3'||Boolean(hid)||isPs3Id(f?.id)||pads.some(p=>isPs3Id(p.id));$("ps3Help").hidden=!(detected||ps3Requested);$("ps3Download").classList.toggle("detected",detected||ps3Requested);}
-function loop(now){try{const f=frameData(now);showPs3Help(f);const k=f?.key||null;if(k!==state.key){state.key=k;axisMap=[0,1,2,3];visualMappingKey="";visualMapping=[];reset();}if(f){$("connection").textContent="Conectado";$("connection").className="pill good";$("identity").textContent=f.id;$("source").textContent=f.source+" · "+f.mapping;$("rawMap").hidden=f.standard;if(lastAxisCount!==f.axes.length&&!f.standard)axisSelect(f.axes.length);const axes=f.standard?f.axes.slice(0,4):axisMap.map(a=>f.axes[a]);state.samples++;state.sticks.forEach((s,i)=>{const x=axes[i*2],y=axes[i*2+1];if(!finite(x)||!finite(y)){s.reading=null;return;}s.reading=[x,y];s.minX=Math.min(s.minX,x);s.maxX=Math.max(s.maxX,x);s.minY=Math.min(s.minY,y);s.maxY=Math.max(s.maxY,y);if(mode==="rest")rest[i].push([x,y]);if(mode==="circle"){const r=Math.hypot(x,y);if(r>=.5){const a=(Math.atan2(y,x)+Math.PI*2)%(Math.PI*2);const bin=Math.min(35,Math.floor(a/(Math.PI/18)));s.bins[bin]=Math.max(s.bins[bin]??0,r);}}});f.buttons.forEach((b,i)=>{const s=state.buttons[i]||(state.buttons[i]={count:0,peak:0,prev:false});if(b.pressed&&!s.prev)s.count++;s.prev=b.pressed;s.peak=Math.max(s.peak,b.value);});if(mode==="rest"&&now>=until)finishRest();reportInfo={id:f.id,source:f.source,mapping:f.mapping,labels:buttonLabels(f),pressure:f.pressure?true:false};}
-else{$("connection").textContent=hid&&selected==="hid"?"Aguardando HID":"Aguardando controle";$("connection").className="pill";$("identity").textContent="Conecte um controle e pressione qualquer botão.";$("source").textContent="Nenhum sinal ativo";$("rawMap").hidden=true;$("summaryButtons").textContent="—";$("rumble").disabled=true;}
+function loop(now){try{const f=frameData(now);showPs3Help(f);const k=f?.key||null;if(k!==state.key){state.key=k;axisMap=[0,1,2,3];visualMappingKey="";visualMapping=[];reset();}if(f){$("connection").textContent="Conectado";$("connection").className="pill good";$("identity").textContent=f.id;$("source").textContent=f.source+" · "+f.mapping;$("rawMap").hidden=f.standard;if(lastAxisCount!==f.axes.length&&!f.standard)axisSelect(f.axes.length);const axes=f.standard?f.axes.slice(0,4):axisMap.map(a=>f.axes[a]);diagTick(axes,f,now);state.samples++;state.sticks.forEach((s,i)=>{const x=axes[i*2],y=axes[i*2+1];if(!finite(x)||!finite(y)){s.reading=null;return;}s.reading=[x,y];s.minX=Math.min(s.minX,x);s.maxX=Math.max(s.maxX,x);s.minY=Math.min(s.minY,y);s.maxY=Math.max(s.maxY,y);if(mode==="rest")rest[i].push([x,y]);if(mode==="circle"){const r=Math.hypot(x,y);if(r>=.5){const a=(Math.atan2(y,x)+Math.PI*2)%(Math.PI*2);const bin=Math.min(35,Math.floor(a/(Math.PI/18)));s.bins[bin]=Math.max(s.bins[bin]??0,r);}}});f.buttons.forEach((b,i)=>{const s=state.buttons[i]||(state.buttons[i]={count:0,peak:0,prev:false});if(b.pressed&&!s.prev)s.count++;s.prev=b.pressed;s.peak=Math.max(s.peak,b.value);});if(mode==="rest"&&now>=until)finishRest();reportInfo={id:f.id,source:f.source,mapping:f.mapping,labels:buttonLabels(f),pressure:f.pressure?true:false};}
+else{if(diag)diagAbort("Controle desconectado. Teste interrompido.");diagAxes=null;diagLiveNodes.forEach(n=>n.textContent="—");$("diagStart").disabled=true;$("connection").textContent=hid&&selected==="hid"?"Aguardando HID":"Aguardando controle";$("connection").className="pill";$("identity").textContent="Conecte um controle e pressione qualquer botão.";$("source").textContent="Nenhum sinal ativo";$("rawMap").hidden=true;$("summaryButtons").textContent="—";$("rumble").disabled=true;}
 if(now-lastPaint>32){paint(f,now);lastPaint=now;}}
 catch(e){message("Falha de leitura: "+e.message);}requestAnimationFrame(loop);}
 $("device").onchange=e=>{selected=e.target.value;state.key=null;reset();};
 $("reset").onclick=()=>{reset();message("Medições reiniciadas.");};
-$("rest").onclick=()=>{if(!state.key)return message("Conecte um controle primeiro.");rest=[[],[]];until=performance.now()+2000;setMode("rest");message("Não toque nos analógicos durante a medição de repouso.");};
-$("circle").onclick=()=>{if(!state.key)return message("Conecte um controle primeiro.");if(mode==="circle"){setMode("idle");$("modeStatus").textContent="Circularidade encerrada.";}else{state.sticks.forEach(s=>s.bins.fill(null));setMode("circle");$("modeStatus").textContent="Gire cada analógico lentamente pelo limite externo.";message("Complete 100% dos setores para calcular o erro radial médio.");}};
+$("rest").onclick=()=>{if(diagActive())return message("Finalize o diagnóstico guiado primeiro.");if(!state.key)return message("Conecte um controle primeiro.");rest=[[],[]];until=performance.now()+2000;setMode("rest");message("Não toque nos analógicos durante a medição de repouso.");};
+$("circle").onclick=()=>{if(diagActive())return message("Finalize o diagnóstico guiado primeiro.");if(!state.key)return message("Conecte um controle primeiro.");if(mode==="circle"){setMode("idle");$("modeStatus").textContent="Circularidade encerrada.";}else{state.sticks.forEach(s=>s.bins.fill(null));setMode("circle");$("modeStatus").textContent="Gire cada analógico lentamente pelo limite externo.";message("Complete 100% dos setores para calcular o erro radial médio.");}};
 $("rumble").onclick=async()=>{try{const r=await gpLive.vibrationActuator.playEffect("dual-rumble",{duration:450,strongMagnitude:.65,weakMagnitude:.65});message("Comando de vibração: "+r+". Confirme fisicamente os motores.");}catch(e){message("Vibração não disponível: "+e.message);}};
 function isSdf(device){return device.collections.some(c=>c.usagePage===1&&c.usage===5&&c.inputReports.some(r=>{const a=r.items;return r.reportId===1&&a.length>=4&&a[0].reportSize===8&&a[0].reportCount===4&&a[1].reportSize===4&&a[1].reportCount===1&&a[2].reportSize===1&&a[2].reportCount===17;}));}
 async function closeHid(){const old=hid;hid=null;hidData=null;hidAt=0;if(old?.opened)try{await old.close();}catch{}$("hidDisconnect").disabled=true;lastKey="";if(selected==="hid")selected="auto";}
 $("hidConnect").onclick=async()=>{ps3Requested=true;showPs3Help(null);if(!navigator.hid)return message("WebHID indisponível. Use Chrome/Edge desktop por HTTPS; alternativa: Gamepad API com driver XInput.");try{const list=await navigator.hid.requestDevice({filters:[{vendorId:0x054c,productId:0x0268}]});if(!list.length){message("Nenhum PS3 selecionado. Se o controle não aparecer, baixe o DsHidMini pelo link acima, instale e reconecte.");return;}const dev=list[0];if(!isSdf(dev))return message("O descritor não corresponde ao DsHidMini SDF. Selecione SDF (Digital + Analogue) no ControlApp e reconecte.");await closeHid();await dev.open();hid=dev;hidData=null;selected="hid";lastKey="";$("hidDisconnect").disabled=false;dev.addEventListener("inputreport",e=>{if(dev!==hid||e.reportId!==1||e.data.byteLength<19)return;const bytes=new Uint8Array(e.data.buffer,e.data.byteOffset,e.data.byteLength);hidData={...decodeSdf(bytes),packet:Array.from(bytes,v=>v.toString(16).padStart(2,"0")).join(" ")};hidAt=performance.now();});message("HID autorizado. Pressione os botões. Se não houver dados, confira driver e permissões.");}catch(e){message("Não foi possível abrir o PS3 via HID: "+e.message+". Confira o driver DsHidMini pelo link acima.");}};
 $("hidDisconnect").onclick=async()=>{await closeHid();message("Conexão HID encerrada.");};
 navigator.hid?.addEventListener("disconnect",e=>{if(e.device===hid){closeHid();message("PS3 HID desconectado.");}});
-$("export").onclick=()=>{if(!reportInfo)return message("Nenhum teste ativo para exportar.");const report={version:"0.4.1-beta",date:new Date().toISOString(),device:reportInfo,frames:state.samples,sticks:state.sticks.map(s=>({range:Number.isFinite(s.minX)?{minX:s.minX,maxX:s.maxX,minY:s.minY,maxY:s.maxY}:null,rest:s.center,circularity:circleSummary(s.bins),sectors:s.bins})),buttons:state.buttons.map((b,i)=>({label:reportInfo.labels[i],activations:b.count,peak:b.peak})),notes:"Leituras do driver/navegador; não são medições elétricas. Sem critério universal de aprovação."};const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:"application/json"})),a=make("a");a.href=url;a.download="gamepad-inspector-"+Date.now()+".json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);message("Relatório exportado.");};
+$("export").onclick=()=>{if(!reportInfo)return message("Nenhum teste ativo para exportar.");const report={version:"0.5.0-beta",date:new Date().toISOString(),device:reportInfo,frames:state.samples,sticks:state.sticks.map(s=>({range:Number.isFinite(s.minX)?{minX:s.minX,maxX:s.maxX,minY:s.minY,maxY:s.maxY}:null,rest:s.center,circularity:circleSummary(s.bins),sectors:s.bins})),buttons:state.buttons.map((b,i)=>({label:reportInfo.labels[i],activations:b.count,peak:b.peak})),diagnostic:diagReport,notes:"Leituras do driver/navegador; não são medições elétricas. Sem critério universal de aprovação."};const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:"application/json"})),a=make("a");a.href=url;a.download="gamepad-inspector-"+Date.now()+".json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);message("Relatório exportado.");};
 renderVisual(null);if(!navigator.getGamepads)message("Gamepad API indisponível neste navegador.");requestAnimationFrame(loop);
 })();</script></body></html>
