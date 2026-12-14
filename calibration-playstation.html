@@ -1,0 +1,211 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>UPStation · Calibração PlayStation experimental</title><style>
+:root{color-scheme:dark;--bg:#10161c;--panel:#18212a;--line:#34434e;--text:#edf2f6;--muted:#a8bac7;--accent:#4ad9bf}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,sans-serif}main{max-width:1050px;margin:auto;padding:20px 16px 42px}a{color:var(--accent)}h1{margin:8px 0;font-size:clamp(24px,4vw,32px)}h2{font-size:19px;margin:0 0 12px}p{margin:8px 0}.panel{background:var(--panel);border:1px solid var(--line);padding:16px;border-radius:12px;margin:14px 0}.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.between{justify-content:space-between}button{font:inherit;color:var(--text);background:#203342;border:1px solid #526775;border-radius:7px;padding:10px 12px;cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}.primary{background:var(--accent);color:#09241f;border-color:var(--accent);font-weight:700}.note,small{color:var(--muted);font-size:13px}.status{border-left:3px solid var(--accent);padding:10px;background:#121c25;min-height:46px}.error{border-color:#e78d79;color:#ffbaa9}.charts{display:grid;grid-template-columns:1fr 1fr;gap:10px}.chart{background:#111b24;border:1px solid var(--line);border-radius:8px;text-align:center;padding:10px;min-width:0}.chart canvas{display:block;width:min(100%,230px);height:auto;margin:auto}.fine-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));gap:9px;margin:12px 0}.fine-fields label{display:grid;gap:4px;font-size:13px;color:var(--muted)}input[type=number]{background:#101a24;border:1px solid #506270;border-radius:6px;padding:8px;color:var(--text);font:inherit;width:100%}input:disabled{opacity:.55}input[type=checkbox]{accent-color:var(--accent)}.notice{color:#e8c38a}.mono,pre{font:12px/1.55 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere}details{margin-top:12px}summary{cursor:pointer;color:var(--accent)}
+</style></head><body><main><a href="index.html">← Voltar ao Gamepad Inspector</a><header><h1>Calibração PlayStation</h1><p class="note">UPStation Games · laboratório experimental · v0.6.0 beta</p></header>
+<section class="panel"><h2>Conectar por USB</h2><p>DualShock 4 V1/V2 e DualSense padrão. Utilize Chrome ou Edge no computador. Desligue o Bluetooth, conecte somente o controle que deseja calibrar e feche outras ferramentas de calibração.</p><div class="row"><button id="connect" class="primary">Autorizar controle Sony</button><button id="disconnect" disabled>Encerrar sessão</button></div><p id="deviceLabel" class="note">Nenhum controle autorizado</p><div id="status" class="status" role="status">Conecte o controle por USB.</div><p class="notice">Somente calibração temporária. Nenhum comando de desbloqueio ou gravação permanente foi habilitado. Dispositivos com memória não confirmada como bloqueada, clones incompatíveis e Edge não são autorizados a calibrar. Não há validação física desta implementação.</p><label><input id="risk" type="checkbox"> Confirmo que estou usando USB e desejo testar a calibração experimental temporária.</label></section>
+<section class="panel"><h2>Posição dos analógicos em tempo real</h2><div class="charts"><div class="chart"><strong>Esquerdo</strong><canvas id="graph0" width="260" height="260"></canvas><p id="axis0" class="mono">—</p></div><div class="chart"><strong>Direito</strong><canvas id="graph1" width="260" height="260"></canvas><p id="axis1" class="mono">—</p></div></div><p class="note">Dados USB HID do próprio dispositivo autorizado; não usa o controle selecionado em outra aba.</p></section>
+<section class="panel"><h2>Calibração convencional</h2><p>Centro: deixe os dois analógicos na posição física que deseja como zero. Amplitude: gire os dois analógicos lentamente até todas as bordas.</p><div class="row"><button id="center" disabled>Calibrar centro temporário</button><button id="rangeStart" disabled>Iniciar amplitude</button><button id="rangeEnd" disabled>Finalizar amplitude</button><button id="rangeAbort" disabled>Interromper amplitude</button></div><p id="rangeCoverage" class="note"></p><label><input id="rangeConfirm" type="checkbox" disabled> Confirmei fisicamente o percurso completo dos dois analógicos.</label><p class="note">A cobertura de oito sentidos confirma somente movimento observado, não a excursão mecânica completa. A calibragem de centro e amplitude altera ambos os analógicos.</p></section>
+<section class="panel"><h2>Ajuste fino — DualSense</h2><p>Leia os parâmetros atuais, altere independentemente os centros e as quatro bordas de cada analógico e aplique em modo temporário. Os valores são palavras de calibração de 16 bits, não porcentagens. Use incrementos pequenos e observe o gráfico após cada aplicação.</p><div class="row"><button id="fineRead" disabled>Ler parâmetros</button><button id="fineApply" disabled>Aplicar temporariamente</button><button id="fineRestore" disabled>Restaurar valores lidos</button></div><div class="fine-fields" id="fineFields"></div><p class="note">A leitura após aplicação confirma os parâmetros retornados pelo dispositivo, não garante calibração mecânica adequada. Não disponível para DS4/Edge nesta versão. O modo de captura direta de bordas por posição ainda não foi implementado.</p></section>
+<footer class="note">Protocolo adaptado de <a href="https://github.com/dualshock-tools/dualshock-tools.github.io" target="_blank" rel="noopener">DualShock Tools</a> (MIT): ds4-controller.js, ds5-controller.js, base-controller.js e finetune-modal.js. <details><summary>Licença MIT da referência</summary><pre>MIT License
+
+Copyright (c) 2024 the_al
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+</pre></details></footer>
+</main><script>function sonyProfile(vid,pid){
+  if(vid!==0x054c)return null;
+  if([0x05c4,0x09cc].includes(pid))return {kind:"ds4",name:pid===0x05c4?"DualShock 4 V1":"DualShock 4 V2",command:0x90,reply:0x91};
+  if(pid===0x0ce6)return {kind:"ds5",name:"DualSense",command:0x82,reply:0x83};
+  return null;
+}
+function sonyFeatureLength(device,id){
+  const lengths=[];
+  const visit=c=>{for(const r of c.featureReports||[])if(r.reportId===id){const bits=(r.items||[]).reduce((n,i)=>n+(i.reportSize||0)*(i.reportCount||0),0);if(bits>0)lengths.push(Math.ceil(bits/8));}for(const child of c.children||[])visit(child);};
+  for(const c of device.collections||[])visit(c);
+  if(!lengths.length||new Set(lengths).size!==1)throw Error("Descritor HID incompatível: relatório 0x"+id.toString(16));
+  return lengths[0];
+}
+function sonyPack(device,id,data){
+  const size=sonyFeatureLength(device,id);
+  if(size<data.length||size>1024)throw Error("Tamanho de relatório incompatível.");
+  const out=new Uint8Array(size);out.set(data);return out;
+}
+function sonyReply(view,id,min=1){
+  if(!view||view.byteLength<min||view.getUint8(0)!==id)throw Error("Resposta HID inesperada (0x"+id.toString(16)+").");
+  return view;
+}
+const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+async function sonyTimed(p,ms=3500){
+  let timer;try{return await Promise.race([p,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error("Tempo de resposta excedido; reconecte por USB.")),ms);})]);}finally{clearTimeout(timer);}
+}
+class SonyTemporary{
+  constructor(device,delay=sleep,timeout=sonyTimed){this.device=device;this.profile=sonyProfile(device.vendorId,device.productId);if(!this.profile)throw Error("Modelo não autorizado.");this.delay=delay;this.timeout=timeout;}
+  async send(id,data){if(!this.device.opened)throw Error("HID desconectado.");await this.timeout(this.device.sendFeatureReport(id,sonyPack(this.device,id,data)));}
+  async read(id,min=1){sonyFeatureLength(this.device,id);return sonyReply(await this.timeout(this.device.receiveFeatureReport(id)),id,min);}
+  async checkLocked(){
+    if(this.profile.kind==="ds4"){
+      await this.send(0x08,[0xff,0,12]);const v=await this.read(0x11,2);
+      if(v.getUint8(1)!==1)throw Error("Memória não confirmada como bloqueada. Nenhuma calibração permitida; reconecte o controle.");
+    }else{
+      await this.send(0x80,[3,3]);const v=await this.read(0x81,5);
+      if(v.getUint32(1,false)!==0x03030201)throw Error("Memória não confirmada como bloqueada (temporária). Reconecte o controle.");
+    }
+    return true;
+  }
+  async command(action,kind){
+    if(![1,2,3].includes(action)||![1,2].includes(kind)||(kind===2&&action===3))throw Error("Comando não autorizado.");
+    await this.send(this.profile.command,[action,1,kind]);
+    if(this.profile.kind==="ds4")await this.delay(200);
+    const status=action===2?2:1;
+    const v=await this.read(this.profile.reply,4);
+    const expected=((this.profile.reply<<24)|(1<<16)|(kind<<8)|status)>>>0;
+    if(v.getUint32(0,false)!==expected)throw Error("Controlador rejeitou a etapa: resposta 0x"+v.getUint32(0,false).toString(16));
+    if(this.profile.kind==="ds4"){
+      const q=await this.read(0x92,4),exp=((0x92<<24)|(1<<16)|(kind<<8)|(action===2?1:255))>>>0;
+      if(q.getUint32(0,false)!==exp)throw Error("Confirmação secundária do DualShock 4 incorreta.");
+    }
+  }
+  async center(progress){
+    await this.checkLocked();await this.command(1,1);
+    for(let i=0;i<5;i++){await this.delay(100);await this.command(3,1);progress(i+1,5);}
+    await this.command(2,1);await this.checkLocked();
+  }
+  async beginRange(){await this.checkLocked();await this.command(1,2);}
+  async endRange(){await this.command(2,2);await this.checkLocked();}
+  async fineRead(){
+    if(this.profile.kind!=="ds5")throw Error("Ajuste fino disponível somente no DualSense compatível.");
+    await this.send(0x80,[12,2]);await this.delay(100);const v=await this.read(0x81,28);
+    if(v.getUint8(1)!==12||![2,4].includes(v.getUint8(2))||v.getUint8(3)!==2)throw Error("Resposta de ajuste fino incompatível.");
+    return Array.from({length:12},(_,i)=>v.getUint16(4+2*i,true));
+  }
+  async fineWrite(values){
+    if(this.profile.kind!=="ds5"||!Array.isArray(values)||values.length!==12||!values.every(x=>Number.isInteger(x)&&x>=0&&x<=65535))throw Error("Parâmetros de ajuste fino inválidos.");
+    await this.checkLocked();const old=await this.fineRead();
+    const pkg=[12,1];values.forEach(n=>pkg.push(n&255,n>>>8));
+    await this.send(0x80,pkg);await this.delay(150);
+    const actual=await this.fineRead();if(actual.some((x,i)=>x!==values[i]))throw Error("A leitura de retorno divergiu. Não continue: reconecte o controle.");
+    await this.checkLocked();return {before:old,after:actual};
+  }
+}
+
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+let device=null,protocol=null,lastFrame=0,axes=null,busy=false,range=null,baseline=null,faulted=false,sessionToken=0,paintAt=0;
+const names=["LX","LY","RX","RY"];
+// Exact 12-word order from DualShock Tools finetune-modal.js.
+const fields=["Esquerdo · limite esquerdo","Esquerdo · limite superior","Direito · limite esquerdo","Direito · limite superior","Esquerdo · limite direito","Esquerdo · limite inferior","Direito · limite direito","Direito · limite inferior","Esquerdo · centro X","Esquerdo · centro Y","Direito · centro X","Direito · centro Y"];
+const inputs=fields.map((name,i)=>{
+  const label=document.createElement("label"),span=document.createElement("span"),input=document.createElement("input");span.textContent=name;input.type="number";input.min="0";input.max="65535";input.step="1";input.disabled=true;label.append(span,input);$("fineFields").append(label);return input;
+});
+function tell(t,error=false){$("status").textContent=t;$("status").className=error?"status error":"status";}
+function live(){return !!device?.opened&&!faulted&&!!axes&&performance.now()-lastFrame<1500;}
+function refresh(){
+ const ready=live(),can=ready&&!busy&&!range&&$("risk").checked;
+ $("connect").disabled=!!device||busy||!navigator.hid;
+ $("disconnect").disabled=!device||busy;
+ $("center").disabled=!can;
+ $("rangeStart").disabled=!can;
+ $("rangeEnd").disabled=!ready||busy||!range||!range.covered.every(Boolean)||!$("rangeConfirm").checked;
+ $("rangeAbort").disabled=!range||busy;
+ $("risk").disabled=busy||!!range;
+ $("rangeConfirm").disabled=!range||busy;
+ const fine=can&&protocol?.profile.kind==="ds5";
+ $("fineRead").disabled=!fine;
+ $("fineApply").disabled=!fine||!baseline;
+ $("fineRestore").disabled=!fine||!baseline;
+ inputs.forEach(x=>x.disabled=!fine||!baseline);
+ $("deviceLabel").textContent=device?protocol.profile.name+" · "+(faulted?"falha; desconecte":ready?"USB ativo":"aguardando relatório USB"): "Nenhum controle autorizado";
+}
+function render(){
+ const a=live()?axes:null;
+ for(let i=0;i<2;i++){
+   const c=$("graph"+i),ctx=c.getContext("2d"),m=c.width/2,r=m-18;
+   ctx.clearRect(0,0,c.width,c.height);ctx.strokeStyle="#465d6d";ctx.lineWidth=1.2;
+   for(const p of [1,.5,.1]){ctx.beginPath();ctx.arc(m,m,r*p,0,Math.PI*2);ctx.stroke();}
+   ctx.beginPath();ctx.moveTo(m-r,m);ctx.lineTo(m+r,m);ctx.moveTo(m,m-r);ctx.lineTo(m,m+r);ctx.stroke();
+   if(a){ctx.fillStyle="#4ad9bf";ctx.beginPath();ctx.arc(m+a[i*2]*r,m+a[i*2+1]*r,6,0,Math.PI*2);ctx.fill();}
+   $("axis"+i).textContent=a?names[2*i]+" "+(a[2*i]*100).toFixed(1)+"%   "+names[2*i+1]+" "+(a[2*i+1]*100).toFixed(1)+"%":"—";
+ }
+ if(range){$("rangeCoverage").textContent=range.covered.filter(Boolean).length+"/8 sentidos com movimento observado. Gire ambos os analógicos em todo o percurso físico."; }
+ refresh();
+}
+function loop(now){if(now-paintAt>65){paintAt=now;render();}requestAnimationFrame(loop);}
+function acceptInput(e){
+ if(e.device!==device||e.reportId!==1||e.data.byteLength!==63)return;
+ // USB report ID 1 has four stick bytes at offsets 0..3 (report ID excluded).
+ axes=Array.from({length:4},(_,i)=>e.data.getUint8(i)/127.5-1);lastFrame=performance.now();
+ if(range)axes.forEach((v,i)=>{if(v<=-.15)range.covered[i*2]=true;if(v>=.15)range.covered[i*2+1]=true;});
+}
+async function close(){
+ sessionToken++;const old=device;device=null;protocol=null;axes=null;lastFrame=0;range=null;baseline=null;faulted=false;
+ $("risk").checked=false;$("rangeConfirm").checked=false;inputs.forEach(x=>x.value="");$("rangeCoverage").textContent="";refresh();
+ if(old){old.removeEventListener("inputreport",acceptInput);try{if(old.opened)await sonyTimed(old.close());}catch{}}
+}
+async function run(label,task){
+ if(busy||!live())return tell("Conecte um controle compatível por USB e aguarde dados.",true);
+ busy=true;const token=sessionToken;refresh();tell(label);
+ try{const msg=await task();if(token===sessionToken)tell(msg||"Operação concluída; confira o resultado nos gráficos.");}
+ catch(e){if(token===sessionToken){faulted=true;range=null;tell("Operação interrompida: "+e.message+" Desconecte fisicamente o USB e reconecte. Não houve comando de desbloqueio da memória nesta versão.",true);}}
+ finally{busy=false;refresh();}
+}
+$("connect").onclick=async()=>{
+ if(busy||device)return;busy=true;refresh();
+ try{
+   const list=await navigator.hid.requestDevice({filters:[0x05c4,0x09cc,0x0ce6].map(productId=>({vendorId:0x054c,productId}))});
+   if(list.length!==1){tell("Selecione exatamente um controle.");return;}
+   const d=list[0],p=new SonyTemporary(d);
+   // Check the required report descriptors before opening the calibration UI.
+   const ids=p.profile.kind==="ds4"?[0x08,0x11,0x90,0x91,0x92]:[0x80,0x81,0x82,0x83];
+   ids.forEach(id=>sonyFeatureLength(d,id));
+   await sonyTimed(d.open());device=d;protocol=p;faulted=false;lastFrame=0;axes=null;sessionToken++;
+   d.addEventListener("inputreport",acceptInput);
+   tell("Controle autorizado. Conecte via USB (desative Bluetooth) e movimente os analógicos. Aguarde o relatório USB completo.");
+ }catch(e){tell("Não foi possível autorizar: "+e.message,true);}
+ finally{busy=false;refresh();}
+};
+$("disconnect").onclick=async()=>{await close();tell("Sessão encerrada. Para descartar ajustes temporários, desligue completamente o controle e reconecte.");};
+$("risk").onchange=refresh;$("rangeConfirm").onchange=refresh;
+$("center").onclick=()=>{
+ if(!live()||busy||range||!$("risk").checked)return;
+ if(!confirm("Solte ambos os analógicos na posição que deseja definir como centro. Não toque neles até concluir. Continuar com calibração temporária?"))return;
+ run("Calibrando centro…",async()=>{await protocol.center((i,n)=>tell("Amostrando centro: "+i+"/"+n));baseline=null;inputs.forEach(x=>x.value="");return "Centro temporário aceito. Verifique os gráficos e repita o teste de repouso.";});
+};
+$("rangeStart").onclick=()=>{
+ if(!live()||busy||range||!$("risk").checked)return;
+ if(!confirm("Iniciar captura temporária da amplitude dos dois analógicos?"))return;
+ run("Iniciando amplitude…",async()=>{await protocol.beginRange();range={covered:Array(8).fill(false)};$("rangeConfirm").checked=false;return "Gire os dois analógicos lentamente, encostando em todas as bordas físicas. Depois confirme e finalize.";});
+};
+$("rangeEnd").onclick=()=>{
+ if(!range||!live()||busy||!range.covered.every(Boolean)||!$("rangeConfirm").checked)return;
+ run("Finalizando amplitude…",async()=>{await protocol.endRange();range=null;baseline=null;inputs.forEach(x=>x.value="");$("rangeCoverage").textContent="";return "Amplitude temporária aceita. Confira os extremos, o centro e a circularidade.";});
+};
+$("rangeAbort").onclick=async()=>{if(!range||busy)return;if(!confirm("Para interromper sem enviar comando de finalização, encerre esta sessão e desligue completamente o controle. Continuar?"))return;await close();tell("Sessão encerrada sem finalizar a amplitude. Desconecte e desligue completamente o controle antes de reiniciar.");};
+function showWords(v){v.forEach((n,i)=>inputs[i].value=String(n));}
+$("fineRead").onclick=()=>{if(!live()||busy||range||!$("risk").checked)return;run("Lendo calibração do DualSense…",async()=>{await protocol.checkLocked();const v=await protocol.fineRead();baseline=v.slice();showWords(v);return "12 parâmetros lidos. Ajuste os valores em pequenos passos e aplique temporariamente.";});};
+$("fineApply").onclick=()=>{
+ if(!baseline||busy||range||!live()||!$("risk").checked)return;
+ const v=inputs.map(x=>x.valueAsNumber);if(!v.every((x,i)=>Number.isInteger(x)&&inputs[i].checkValidity()))return tell("Informe os 12 valores inteiros válidos.",true);
+ if(!confirm("Aplicar os parâmetros ao DualSense em modo temporário? Confira o eixo correspondente depois."))return;
+ run("Aplicando ajuste fino…",async()=>{const res=await protocol.fineWrite(v);showWords(res.after);return "Ajuste temporário confirmado por leitura de retorno. Use os gráficos para verificar centro e limites.";});
+};
+$("fineRestore").onclick=()=>{if(!baseline||busy||range||!live()||!$("risk").checked)return;if(!confirm("Restaurar os parâmetros capturados na última leitura de calibração fina?"))return;run("Restaurando valores da sessão…",async()=>{const res=await protocol.fineWrite(baseline.slice());showWords(res.after);return "Valores da sessão restaurados por leitura de retorno.";});};
+navigator.hid?.addEventListener("disconnect",e=>{if(e.device===device){close();tell("USB desconectado. Sessão cancelada.");}});
+if(!navigator.hid)tell("WebHID indisponível. Abra em Chrome ou Edge no computador, por HTTPS.",true);
+refresh();requestAnimationFrame(loop);
+})();</script></body></html>
