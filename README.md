@@ -1,6 +1,6 @@
 # UPStation Gamepad Inspector
 
-Beta 0.6.2 — ferramentas de diagnóstico e calibração local no navegador.
+Beta 0.6.3 — ferramentas de diagnóstico e calibração local no navegador.
 
 - [Testador de controles](https://lucasmelo735-lgtm.github.io/gamepad-inspector/)
 - [Calibração PlayStation](https://lucasmelo735-lgtm.github.io/gamepad-inspector/calibration-playstation.html)
@@ -19,7 +19,7 @@ Use Chrome ou Edge desktop, HTTPS, USB e controles originais. Desative Bluetooth
 | DualSense | Sim | 16 bits | Sim |
 | DualSense Edge | Sim | 12 bits | Sim, com intervenção física nos módulos |
 
-Calibre temporariamente primeiro. Confira a resposta dos analógicos. A gravação permanente é opcional, separada e exige confirmação. No Edge, a gravação permanente exige a desativação física da proteção de escrita nos dois módulos: 1,8 V no TP adequado, conforme a revisão e a [documentação com fotos](https://github.com/lewy20041/Dualsense_Edge_Modules_Callibration). O software não detecta o jumper; exige confirmação manual de cada módulo antes de enviar a sequência de gravação. A calibração temporária não exige essa confirmação. Após confirmar, utiliza a sequência específica de desbloqueio lógico, gravação e restauração da proteção lógica. Se ocorrer erro, não repita automaticamente: desligue, reconecte e avalie o controle. Após salvar, desligue completamente e reconecte para verificar a persistência; uma resposta HID válida não comprova, por si só, persistência.
+Calibre temporariamente primeiro. Confira a resposta dos analógicos. A gravação permanente é opcional, separada e exige confirmação. No Edge, a gravação permanente exige a desativação física da proteção de escrita nos dois módulos: 1,8 V no TP adequado, conforme a revisão e a [documentação com fotos](https://github.com/lewy20041/Dualsense_Edge_Modules_Callibration). A foto original `wire.png` de lewy20041 (MIT) é exibida automaticamente na seção do Edge e pode ser ampliada. O software não detecta o jumper; exige confirmação manual de cada módulo antes de enviar a sequência de gravação. A calibração temporária não exige essa confirmação. Após confirmar, utiliza a sequência específica de desbloqueio lógico, gravação e restauração da proteção lógica. Se ocorrer erro, não repita automaticamente: desligue, reconecte e avalie o controle. Após salvar, desligue completamente e reconecte para verificar a persistência; uma resposta HID válida não comprova, por si só, persistência.
 
 Ajuste fino: 12 palavras brutas de calibração, não porcentagens. A captura gráfica direta de bordas ainda está pendente. A calibração de Xbox ainda não está implementada.
 
